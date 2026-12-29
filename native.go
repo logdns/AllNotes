@@ -12,6 +12,7 @@ import (
 	"allnotes/internal/book"
 	c "github.com/nsgo-dev/nsgo/core"
 	l "github.com/nsgo-dev/nsgo/icons/lucide"
+	"github.com/nsgo-dev/nsgo/ui"
 )
 
 // Integrations are device-local. Receiving a remote snapshot must never
@@ -98,6 +99,7 @@ func (a *app) openResult(key string) {
 	for _, note := range a.library.Notes {
 		if !note.Deleted && systemID(note.ID) == key {
 			a.restoreWindow()
+			a.selection.Set(nil)
 			a.reading.Set(false)
 			a.folder.Set("")
 			a.query.Set("")
@@ -109,6 +111,7 @@ func (a *app) openResult(key string) {
 }
 
 func (a *app) focusSearch() {
+	a.selection.Set(nil)
 	a.screen.Set("list")
 	a.reading.Set(false)
 	a.cx.Post(func() {
@@ -160,10 +163,11 @@ func (a *app) spotlightSettings(t theme) c.Node {
 		if a.spotlight.Get() {
 			name = "关闭并清除 Spotlight 索引"
 		}
-		return c.VStack(c.Style{Gap: 8}, divider(t), label("系统搜索", 17, t.ink, true),
-			c.Text{Content: "仅索引未删除的标题，不含正文。标题可能出现在系统建议和搜索结果中，演示模式不会隐藏系统结果。此选项即时生效。", Style: c.Style{FontSize: 14, LineHeight: 22, Color: t.muted}},
-			btn(name, func() { a.setIndex(!a.spotlight.Get()) }, rowStyle(44, 8), icon(l.Search, 17, t.accent), label(name, 15, t.ink, true)),
-			c.Text{ContentFunc: a.indexStatus.Get, Style: c.Style{FontSize: 13, Color: t.muted}})
+		row := settingRow(t, "Spotlight 标题搜索", l.Search, ui.Switch{Label: name, TestID: name, Checked: a.spotlight.Get, OnChange: a.setIndex})
+		row.Detail = "仅索引未删除的标题，不含正文。演示模式不会隐藏系统搜索结果。"
+		row.MinHeight = 72
+		row.Below = c.Text{ContentFunc: a.indexStatus.Get, Style: c.Style{FontSize: 13, Color: t.muted}}
+		return settingsGroup(t, "系统搜索", row)
 	})
 }
 

@@ -6,7 +6,7 @@ Go 1.27.5，NSGo 0.8.0 固定在 go.mod。应用级入口创建主窗口，以�
 
 - main.go、panes.go、editor.go：本地库、导航、三栏 / 双栏 / 单栏和富文本编辑。结构化 JSON 为正文源，纯文本用于检索，Markdown 用于导出。
 - internal/book、internal/syncer、sync.go：[同步协议与恢复](SYNC.md)。版本向量处理并发修改，目录与网络仅负责传输。
-- native.go、reminders.go：[提醒与搜索](NATIVE.md)。preferences.go：设置与更新界面。window.go：登录启动、关窗、托盘恢复及退出确认。
+- native.go、reminders.go：[提醒与搜索](NATIVE.md)。settings.go、preferences.go：分组设置与更新界面。selection.go、internal/book/batch.go：列表选择与批量操作。window.go：登录启动、关窗、托盘恢复及退出确认。
 - internal/update：仅访问固定仓库的 HTTPS 最新发行校验清单和版本化下载地址；限制重定向、请求时间、清单与安装包大小（32 KiB / 64 MiB）。平台与架构选择来自本机；SHA-256 通过才调用系统保存对话框。没有静默安装。
 
 ## 测试
@@ -15,7 +15,7 @@ Go 1.27.5，NSGo 0.8.0 固定在 go.mod。应用级入口创建主窗口，以�
 go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
 go install github.com/zricethezav/gitleaks/v8@v8.30.1
 bash scripts/verify.sh
-go tool nsgo test -target macos -run 'TestWorkspace|TestDesktopViews|TestMacWindowRestore|TestDemoIsolation|TestCompact' .
+go tool nsgo test -target macos -run 'TestWorkspace|TestDesktopViews|TestSelectionViews|TestMacWindowRestore|TestDemoIsolation|TestCompact' .
 go tool nsgo test -target ios_simulator -device 'iPhone 18 Pro' -run TestCompact .
 go tool nsgo test -target android -device '测试设备序列号' -run TestCompact .
 ```

@@ -20,6 +20,9 @@ import (
 
 func (a *app) editor(t theme) c.Node {
 	return c.Dynamic(func(*c.Scope) c.Node {
+		if a.selection.Get() != nil {
+			return a.selectionPane(t)
+		}
 		a.reload.Get()
 		id := a.selected.Get()
 		n, ok := a.library.Get(id)

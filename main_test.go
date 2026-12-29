@@ -52,10 +52,13 @@ func TestDesktopViews(t *testing.T) {
 	app.Press("id:本周工作清单")
 	app.Screenshot("search")
 	app.Press("id:设置")
-	app.Find("id:下载与安装")
-	app.Find("id:Buy Me a Coffee")
 	app.Find("id:检查更新")
 	app.Screenshot("preferences")
+	app.Press("id:关于")
+	app.Find("id:下载与安装")
+	app.Find("id:Buy Me a Coffee")
+	app.Press("id:存储与同步")
+	app.Screenshot("storage")
 }
 
 func TestCompact(t *testing.T) {
@@ -72,6 +75,8 @@ func TestCompact(t *testing.T) {
 	app.Press("id:返回列表")
 	app.Press("id:文件夹")
 	app.Press("id:设置")
+	app.Press("id:存储与同步")
+	app.Press("id:同步方式")
 	app.Press("id:WebDAV")
 	app.Screenshot("settings")
 }

@@ -37,11 +37,14 @@ func rowStyle(h, gap c.Points) c.Style {
 	return c.Style{Height: c.Pt(h), AlignItems: c.AlignCenter, Gap: gap}
 }
 func btn(name string, fn func(), style c.Style, children ...c.Node) c.View {
+	return pressable(name, func(c.PressEvent) { fn() }, style, children...)
+}
+func pressable(name string, fn func(c.PressEvent), style c.Style, children ...c.Node) c.View {
 	style.Direction = c.Row
 	style.AlignItems = c.AlignCenter
 	style.Hover = &c.Style{Background: c.RGBA(0x888888, .12)}
 	style.Active = &c.Style{Background: c.RGBA(0x888888, .22)}
-	return c.View{Role: c.RoleButton, Label: name, TestID: name, Style: style, Children: children, OnPress: func(c.PressEvent) { fn() }}
+	return c.View{Role: c.RoleButton, Label: name, TestID: name, Style: style, Children: children, OnPress: fn}
 }
 func tool(name string, g glyph, ink c.Color, fn func()) c.Node {
 	v := btn(name, fn, c.Style{Width: c.Pt(40), Height: c.Pt(44), JustifyContent: c.JustifyCenter, CornerRadius: 9}, icon(g, 19, ink))
@@ -153,12 +156,13 @@ func (a *app) folders(t theme, mobile bool) c.Node {
 	})
 	return c.VStack(box, title, c.Scroll{Style: c.Style{FlexGrow: 1, Padding: c.Symmetric(4, 10)}, Children: []c.Node{items}},
 		c.VStack(c.Style{Padding: c.Symmetric(7, 12), Borders: c.Edges{Top: 1}, BorderColor: t.line}, create,
-			btn("存储与同步", a.openSettings, rowStyle(42, 10).Merge(c.Style{Padding: c.Symmetric(0, 10), CornerRadius: 8}),
+			btn("存储与同步", func() { a.showSettings("sync") }, rowStyle(42, 10).Merge(c.Style{Padding: c.Symmetric(0, 10), CornerRadius: 8}),
 				icon(l.HardDrive, 17, t.muted), c.Text{ContentFunc: a.status.Get, MaxLines: 1, Style: c.Style{FlexGrow: 1, FontSize: 13, Color: t.muted}}, icon(l.ChevronRight, 14, t.muted))))
 }
 
 func (a *app) list(t theme, mobile bool) c.Node {
 	toggle := func() {
+		a.selection.Set(nil)
 		if a.narrow.Get() {
 			a.screen.Set("folders")
 		} else {
@@ -181,15 +185,15 @@ func (a *app) list(t theme, mobile bool) c.Node {
 	}, MaxLines: 1, Style: c.Style{FontSize: 19, FontWeight: c.FontWeightBold, Color: t.ink, FlexGrow: 1}}
 	search := c.HStack(rowStyle(36, 7).Merge(c.Style{Margin: c.Edges{Left: 15, Right: 15, Bottom: 12}, Padding: c.Symmetric(0, 10), Background: t.soft, CornerRadius: 10}),
 		icon(l.Search, 16, t.muted), c.Input{Ref: &a.search, Role: c.RoleSearchField, ReturnKeyType: c.ReturnKeySearch, NoAutoCorrect: true, OnSubmit: func(string) {
-			if a.selected.Get() != "" {
+			if a.selection.Get() == nil && a.selected.Get() != "" {
 				a.screen.Set("editor")
 				a.cx.DismissKeyboard()
 			}
 		}, Label: "搜索备忘录", Placeholder: "搜索备忘录", Value: a.query.Get, TestID: "search",
-			Style: c.Style{FlexGrow: 1, FontSize: 14, Color: t.ink}, OnChange: func(q string) { a.query.Set(q); a.selectFirst() }},
+			Style: c.Style{FlexGrow: 1, FontSize: 14, Color: t.ink}, OnChange: a.searchNotes},
 		c.Dynamic(func(*c.Scope) c.Node {
 			if a.query.Get() != "" {
-				return btn("清除搜索", func() { a.query.Set(""); a.selectFirst() }, rowStyle(32, 0), icon(l.CircleX, 16, t.muted))
+				return btn("清除搜索", func() { a.searchNotes("") }, rowStyle(32, 0), icon(l.CircleX, 16, t.muted))
 			}
 			if !mobile {
 				return label(a.cx.KeyLabel("mod+k"), 13, t.muted, false)
@@ -230,8 +234,28 @@ func (a *app) list(t theme, mobile bool) c.Node {
 		}
 		return c.VStack(c.Style{Padding: c.Symmetric(0, 10)}, kids...)
 	})
-	return c.VStack(pane(t, 286, mobile), c.HStack(rowStyle(62, 4).Merge(c.Style{Padding: c.Symmetric(0, 9)}), tool("文件夹", l.PanelLeft, t.accent, toggle), heading, tool("新建备忘录", l.SquarePen, t.accent, a.create)),
-		search, c.Scroll{Style: c.Style{FlexGrow: 1}, Children: []c.Node{rows}})
+	header := c.Dynamic(func(cx *c.Scope) c.Node {
+		style := rowStyle(62, 2).Merge(c.Style{Padding: c.Symmetric(0, 9)})
+		if sel := a.selection.Get(); sel != nil {
+			return a.selectionHeader(cx, t, style, sel)
+		}
+		var create c.Node
+		if a.folder.Get() != "@trash" {
+			create = tool("新建备忘录", l.SquarePen, t.accent, a.create)
+		}
+		return c.HStack(style, tool("文件夹", l.PanelLeft, t.accent, toggle), heading,
+			tool("选择备忘录", l.ListChecks, t.muted, a.beginSelection), create)
+	})
+	var actions c.Node
+	if mobile {
+		actions = c.Dynamic(func(*c.Scope) c.Node {
+			if a.selection.Get() == nil {
+				return nil
+			}
+			return a.selectionActions(t, true)
+		})
+	}
+	return c.VStack(pane(t, 286, mobile), header, search, c.Scroll{Style: c.Style{FlexGrow: 1}, Children: []c.Node{rows}}, actions)
 }
 
 func when(now, timeOf time.Time) (string, string) {
@@ -250,6 +274,10 @@ func when(now, timeOf time.Time) (string, string) {
 }
 
 func (a *app) noteRow(t theme, n book.Note, stamp string, on bool) c.Node {
+	sel := a.selection.Get()
+	if sel != nil {
+		on = sel.has(n)
+	}
 	preview := strings.Join(strings.Fields(n.Text), " ")
 	if preview == "" {
 		preview = "无附加文本"
@@ -272,5 +300,26 @@ func (a *app) noteRow(t theme, n book.Note, stamp string, on bool) c.Node {
 	if strings.Contains(n.Body, "allnotes:kyoto") {
 		parts = append(parts, c.Image{Source: c.ImageSource{Data: kyoto}, ResizeMode: c.Cover, Style: c.Style{Width: c.Pt(54), Height: c.Pt(54), CornerRadius: 8}})
 	}
-	return btn(n.Name(), func() { a.selected.Set(n.ID); a.screen.Set("editor") }, st, parts...)
+	if sel != nil {
+		mark := icon(l.Circle, 20, t.muted)
+		if on {
+			mark = icon(l.CircleCheck, 20, t.ink)
+		}
+		parts = append([]c.Node{mark}, parts...)
+	}
+	row := pressable(n.Name(), func(e c.PressEvent) { a.pressNote(n, e.Modifiers) }, st, parts...)
+	if on {
+		row.Style.Hover = nil
+	}
+	row.OnLongPress = func(c.PressEvent) {
+		if a.selection.GetUntracked() == nil {
+			a.beginSelection()
+		}
+		a.pressNote(n, c.Modifiers{})
+	}
+	if sel != nil {
+		row.Role = c.RoleCheckbox
+		row.Checked = func() bool { return on }
+	}
+	return row
 }

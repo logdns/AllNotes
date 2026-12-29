@@ -1,6 +1,6 @@
 # AllNotes 真实界面
 
-v0.3.0 使用演示数据与临时库。桌面截图来自 macOS 原生测试；手机截图来自 iOS 27 与 Android 15 模拟器，展示的是与本版共用的编辑、提醒和设置界面，不是物理设备验收记录。点击图片可查看细节。
+开发版使用演示数据与临时库。桌面截图来自 macOS 原生测试；手机截图来自 iOS 27 与 Android 15 模拟器，展示的是与本版共用的编辑、提醒和设置界面，不是物理设备验收记录。点击图片可查看细节。
 
 ## 三栏工作区
 
@@ -18,15 +18,24 @@ v0.3.0 使用演示数据与临时库。桌面截图来自 macOS 原生测试；
 
 ![检索工作清单](screenshots/search.png)
 
+## 批量管理
+
+![批量移动、置顶和删除](screenshots/selection.png)
+
+![批量恢复或永久删除](screenshots/trash-selection.png)
+
 ## 检查更新与开机启动
 
 ![桌面设置](screenshots/preferences.png)
+
+![存储与同步](screenshots/storage.png)
 
 ## iPhone 与 Android
 
 | 界面 | iOS | Android |
 | --- | --- | --- |
 | 备忘录列表 | ![iOS 备忘录列表](screenshots/list.png) | ![Android 备忘录列表](screenshots/android-list.png) |
+| 批量选择 | ![iOS 多选](screenshots/compact-selection.png) | ![Android 多选](screenshots/android-compact-selection.png) |
 | 图文编辑 | ![iOS 图文编辑](screenshots/note.png) | ![Android 图文编辑](screenshots/android-note.png) |
 | 设置提醒 | ![iOS 设置提醒](screenshots/reminder.png) | ![Android 设置提醒](screenshots/android-reminder.png) |
 | WebDAV 设置 | ![iOS WebDAV 设置](screenshots/settings.png) | ![Android WebDAV 设置](screenshots/android-settings.png) |

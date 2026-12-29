@@ -58,6 +58,8 @@ type app struct {
 	library                         book.Snapshot
 	rev, reload                     *c.Signal[int]
 	folder, selected, query, screen *c.Signal[string]
+	selection                       *c.Signal[*noteSelection]
+	settingsTab                     string
 	sidebar, reading                *c.Signal[bool]
 	compact, narrow                 *c.Memo[bool]
 	search                          c.Ref
@@ -107,6 +109,7 @@ func workspace(cx *c.Scope, dir string, demo, floating *c.Signal[bool], window *
 	}
 	a := &app{window: window, demo: demo, floating: floating, cx: cx, dir: dir, device: device, library: s, rev: c.NewSignal(cx, 0), reload: c.NewSignal(cx, 0),
 		folder: c.NewSignal(cx, ""), selected: c.NewSignal(cx, ""), query: c.NewSignal(cx, ""), screen: c.NewSignal(cx, "list"), sidebar: c.NewSignal(cx, true), reading: c.NewSignal(cx, false), status: c.NewSignal(cx, "仅本机"), saveError: c.NewSignal(cx, "")}
+	a.selection = c.NewSignal[*noteSelection](cx, nil)
 	a.compact = c.NewMemo(cx, func() bool { return cx.Env().Window().Width < 760 })
 	a.narrow = c.NewMemo(cx, func() bool { return cx.Env().Window().Width < 1010 })
 	a.selectFirst()
@@ -132,7 +135,12 @@ func workspace(cx *c.Scope, dir string, demo, floating *c.Signal[bool], window *
 	return c.View{Style: c.Style{FlexGrow: 1}, StyleFunc: func() c.Style {
 		in := c.Insets(cx)
 		in.Bottom += cx.Env().KeyboardHeight()
-		return c.Style{Padding: in, Background: palette(cx).paper}
+		t := palette(cx)
+		bg := t.paper
+		if a.screen.Get() == "settings" {
+			bg = t.side
+		}
+		return c.Style{Padding: in, Background: bg}
 	}, Children: []c.Node{c.Dynamic(func(*c.Scope) c.Node {
 		theme := palette(cx)
 		if a.screen.Get() == "reminder" {
@@ -182,14 +190,21 @@ func (a *app) toggleDemo() {
 	}
 	a.demo.Set(a.dir != "")
 }
-func (a *app) openSettings() {
+func (a *app) openSettings() { a.showSettings("general") }
+func (a *app) showSettings(tab string) {
 	if a.dir == "" {
 		a.toggleDemo()
 		return
 	}
+	a.selection.Set(nil)
+	a.settingsTab = tab
 	a.screen.Set("settings")
 }
 func (a *app) back() bool {
+	if a.selection.GetUntracked() != nil {
+		a.selection.Set(nil)
+		return true
+	}
 	if a.screen.Get() == "reminder" {
 		a.screen.Set("editor")
 		return true
@@ -217,17 +232,29 @@ func (a *app) back() bool {
 }
 
 func (a *app) persist() bool {
-	a.rev.Update(func(v int) int { return v + 1 })
-	if a.dir == "" {
-		return true
-	}
-	if err := book.Save(filepath.Join(a.dir, "library.json"), a.library); err != nil {
+	if err := a.commitLibrary(a.library); err != nil {
+		// Single-note edits stay in memory so the user can retry.
+		a.rev.Update(func(v int) int { return v + 1 })
 		a.saveError.Set("本机保存失败，请勿退出：" + err.Error())
 		return false
 	}
-	a.saveError.Set("")
-	a.refreshNative()
 	return true
+}
+
+// Persist once before publishing a batch or changing device-local integrations.
+func (a *app) commitLibrary(next book.Snapshot) error {
+	if a.dir != "" {
+		if err := book.Save(filepath.Join(a.dir, "library.json"), next); err != nil {
+			return err
+		}
+	}
+	a.library = next
+	a.rev.Update(func(v int) int { return v + 1 })
+	if a.dir != "" {
+		a.saveError.Set("")
+		a.refreshNative()
+	}
+	return nil
 }
 func (a *app) put(n book.Note) {
 	n.Edited = time.Now()
@@ -243,6 +270,7 @@ func (a *app) edit(id string, fn func(*book.Note)) {
 	}
 }
 func (a *app) create() {
+	a.selection.Set(nil)
 	f := a.folder.Get()
 	if f == "" || strings.HasPrefix(f, "#") || strings.HasPrefix(f, "@") {
 		f = "备忘录"
@@ -310,6 +338,7 @@ func (a *app) selectFirst() {
 	a.selected.Set(id)
 }
 func (a *app) filter(f string) {
+	a.selection.Set(nil)
 	a.folder.Set(f)
 	a.query.Set("")
 	a.selectFirst()

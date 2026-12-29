@@ -14,6 +14,7 @@ import (
 	"allnotes/internal/syncer"
 	c "github.com/nsgo-dev/nsgo/core"
 	l "github.com/nsgo-dev/nsgo/icons/lucide"
+	"github.com/nsgo-dev/nsgo/ui"
 )
 
 type config struct {
@@ -120,6 +121,7 @@ func (a *app) startSync() {
 			id := a.selected.Get()
 			before, _ := a.library.Get(id)
 			a.library.Merge(s)
+			a.reconcileSelection()
 			after, ok := a.library.Get(id)
 			if id == "" {
 				if a.screen.Get() != "settings" {
@@ -241,52 +243,47 @@ func (a *app) configure(cfg config, secret string) {
 	}()
 }
 
-func (a *app) settings(cx *c.Scope, t theme) c.Node {
+func (a *app) storageSettings(cx *c.Scope, t theme) c.Node {
 	draft := a.cfg
+	if draft.Provider == "" {
+		draft.Provider = local
+	}
 	provider := c.NewSignal(cx, draft.Provider)
 	interval := c.NewSignal(cx, draft.Minutes)
 	folderName := c.NewSignal(cx, draft.FolderName)
 	secret := c.NewSignal(cx, "")
-	chip := func(name string, on bool, fn func()) c.Node {
-		bg := t.soft
-		if on {
-			bg = t.chosen
-		}
-		return btn(name, fn, c.Style{Padding: c.Symmetric(11, 15), CornerRadius: 10, Background: bg}, label(name, 15, t.ink, on))
-	}
 	field := func(hint string, value *string) c.Node {
-		return c.VStack(c.Style{Gap: 6}, label(hint, 14, t.muted, false), c.Input{
-			Label: hint, Value: func() string { return *value }, OnChange: func(v string) { *value = v }, NoAutoCorrect: true,
-			Style: c.Style{Padding: c.All(12), CornerRadius: 9, Background: t.soft, Color: t.ink, FontSize: 16}})
+		return c.VStack(c.Style{Gap: 6}, label(hint, 14, t.ink, false), ui.Input{
+			Label: hint, Value: func() string { return *value }, OnChange: func(v string) { *value = v }, NoAutoCorrect: true})
 	}
 	hint := func(s string) c.Node {
-		return c.Text{Content: s, Style: c.Style{FontSize: 14, Color: t.muted, LineHeight: 22}}
+		return c.Text{Content: s, Style: c.Style{FontSize: 13, Color: t.muted, LineHeight: 19}}
 	}
-	choices := c.Dynamic(func(*c.Scope) c.Node {
-		names := []string{local, "WebDAV", "S3", directory}
-		if cx.Env().AppleKeys() || cx.Env().Desktop() {
-			names = append(names, "iCloud Drive")
+	names := []string{local, "WebDAV", "S3", directory}
+	if cx.Env().AppleKeys() || cx.Env().Desktop() {
+		names = append(names, "iCloud Drive")
+	}
+	if cx.Env().Desktop() {
+		names = append(names, "Google Drive", "Dropbox", "MEGA")
+	}
+	var opts []ui.Option[string]
+	for _, name := range names {
+		opts = append(opts, ui.Option[string]{Value: name, Label: name, TestID: name})
+	}
+	choose := func(name string) {
+		if name == draft.Provider {
+			return
 		}
-		if cx.Env().Desktop() {
-			names = append(names, "Google Drive", "Dropbox", "MEGA")
+		draft = config{Provider: name}
+		if a.cfg.Provider == name {
+			draft = a.cfg
 		}
-		var opts []c.Node
-		for _, name := range names {
-			opts = append(opts, chip(name, name == provider.Get(), func() {
-				if name == draft.Provider {
-					return
-				}
-				draft = config{Provider: name}
-				if a.cfg.Provider == name {
-					draft = a.cfg
-				}
-				secret.Set("")
-				folderName.Set(draft.FolderName)
-				provider.Set(name)
-			}))
-		}
-		return c.HStack(c.Style{Wrap: c.Wrap, Gap: 9}, opts...)
-	})
+		secret.Set("")
+		interval.Set(draft.Minutes)
+		folderName.Set(draft.FolderName)
+		provider.Set(name)
+	}
+	picker := ui.Select[string]{Label: "同步方式", TestID: "同步方式", Options: opts, Value: provider.Get, OnChange: choose, Style: c.Style{Width: c.Pt(144)}}
 	details := c.Dynamic(func(*c.Scope) c.Node {
 		name := provider.Get()
 		var nodes []c.Node
@@ -298,7 +295,7 @@ func (a *app) settings(cx *c.Scope, t theme) c.Node {
 			if name == "iCloud Drive" {
 				text = "请在系统文件选择器中选取 iCloud Drive 里的专用目录。设备须已启用 iCloud Drive。"
 			}
-			nodes = append(nodes, hint(text), chip("选择目录", false, func() {
+			nodes = append(nodes, hint(text), ui.Button{Text: "选择目录", TestID: "选择目录", Variant: ui.ButtonSecondary, OnPress: func() {
 				cx.PickDirectories(c.PickDirectoriesOptions{Title: "选取 AllNotes 同步目录", Write: true, Persist: true}, func(d []c.Directory, err error) {
 					if err != nil {
 						a.alert(err.Error())
@@ -323,7 +320,7 @@ func (a *app) settings(cx *c.Scope, t theme) c.Node {
 						secret.Set("")
 					}
 				})
-			}), c.Text{ContentFunc: folderName.Get, Style: c.Style{Color: t.ink, FontSize: 15}})
+			}}, c.Text{ContentFunc: folderName.Get, Style: c.Style{Color: t.ink, FontSize: 15}})
 		case draft.http():
 			if name == "WebDAV" {
 				nodes = append(nodes, field("已存在的 WebDAV 目录（HTTPS）", &draft.Endpoint), field("用户名", &draft.User))
@@ -334,41 +331,45 @@ func (a *app) settings(cx *c.Scope, t theme) c.Node {
 			if draft.Account != "" {
 				ph = "留空保留原凭据"
 			}
-			nodes = append(nodes, c.Input{Label: "密钥", Masked: true, Value: secret.Get, OnChange: secret.Set, Placeholder: ph, Style: c.Style{Padding: c.All(12), Background: t.soft, CornerRadius: 9, FontSize: 16, Color: t.ink}})
+			nodes = append(nodes, c.VStack(c.Style{Gap: 6}, label("密钥", 14, t.ink, false), ui.Input{Label: "密钥", Masked: true, Value: secret.Get, OnChange: secret.Set, Placeholder: ph}))
 		default:
 			nodes = append(nodes, hint("先在电脑上安装 rclone，用 rclone config 授权 "+name+"。同步目录为远端根目录下的 AllNotes。"), field("rclone 远端名称（不含冒号）", &draft.User))
 		}
-		nodes = append(nodes, label("同步频率", 17, t.ink, true), c.Dynamic(func(*c.Scope) c.Node {
-			var options []c.Node
-			for _, m := range []int{-1, 0, 5, 15, 60} {
-				name := fmt.Sprintf("%d 分钟", m)
-				if m == -1 {
-					name = "仅手动"
-				} else if m == 0 {
-					name = "自动"
-				}
-				options = append(options, chip(name, interval.Get() == m, func() { interval.Set(m) }))
+		var options []ui.Option[int]
+		for _, m := range []int{-1, 0, 5, 15, 60} {
+			name := fmt.Sprintf("%d 分钟", m)
+			if m == -1 {
+				name = "仅手动"
+			} else if m == 0 {
+				name = "自动"
 			}
-			return c.HStack(c.Style{Wrap: c.Wrap, Gap: 8}, options...)
-		}), hint("自动：停止编辑 3 秒后同步，并每 5 分钟检查云端笔记。定时任务仅在应用运行且系统允许时执行。"),
-			hint("同步会上传整个笔记库，包括图片、示例和最近删除的内容。文件未端到端加密，请使用私人目录。"))
-		return c.VStack(c.Style{Gap: 14}, nodes...)
+			options = append(options, ui.Option[int]{Value: m, Label: name, TestID: name})
+		}
+		nodes = append(nodes, c.HStack(rowStyle(46, 6), label("同步频率", 15, t.ink, false), c.Spacer(),
+			ui.Select[int]{Label: "同步频率", TestID: "同步频率", Options: options, Value: interval.Get, OnChange: interval.Set, Style: c.Style{Width: c.Pt(144)}}),
+			c.Dynamic(func(*c.Scope) c.Node {
+				switch interval.Get() {
+				case -1:
+					return hint("仅在你点击同步时连接云端。")
+				case 0:
+					return hint("停止编辑 3 秒后同步，每 5 分钟检查一次。")
+				default:
+					return hint("应用运行且系统允许时定时同步。")
+				}
+			}), hint("图片、示例和最近删除的备忘录也会上传。内容未端到端加密，请使用私人目录。"))
+		return c.VStack(c.Style{Gap: 12}, nodes...)
 	})
 	save := func() { draft.Minutes = interval.Get(); a.configure(draft, secret.Get()) }
-	var quit c.Node
-	if cx.Env().Desktop() {
-		quit = chip("退出 AllNotes", false, a.cx.RequestQuit)
-	}
-	actions := []c.Node{chip("保存设置", true, save)}
+	var manual c.Node
 	if a.cfg.enabled() {
-		actions = append(actions, chip("同步已保存的配置", false, a.startSync))
+		manual = ui.Button{Text: "同步已保存的配置", TestID: "同步已保存的配置", Variant: ui.ButtonSecondary, OnPress: a.startSync}
 	}
-	return c.Scroll{Style: c.Style{FlexGrow: 1}, Children: []c.Node{c.VStack(c.Style{MaxWidth: c.Pt(694), Width: c.Pct(100), AlignSelf: c.AlignCenter, Gap: 14, Padding: c.All(24)},
-		c.HStack(rowStyle(48, 6), tool("返回", l.ChevronLeft, t.accent, func() { a.screen.Set("list") }), label("设置", 23, t.ink, true), c.Spacer(), minimizeButton(cx, t)),
-		a.updates.view(t, chip, hint),
-		a.startupSettings(cx, t),
-		divider(t), label("存储与同步", 17, t.ink, true),
-		c.Text{ContentFunc: a.status.Get, Style: c.Style{FontSize: 15, Color: t.muted}}, choices, details, c.HStack(c.Style{Wrap: c.Wrap, Gap: 10}, actions...),
-		a.spotlightSettings(t), divider(t), label("本机笔记库", 15, t.ink, true), hint(a.dir),
-		c.HStack(c.Style{Wrap: c.Wrap, Gap: 9}, chip("MIT 开源许可", false, func() { a.alert(license) }), quit))}}
+	status := settingRow(t, "同步方式", l.Cloud, picker)
+	status.MinHeight = 58
+	return c.Group{
+		settingsGroup(t, "同步服务", status, c.VStack(c.Style{Padding: c.All(14)}, details)),
+		c.HStack(c.Style{Wrap: c.Wrap, Gap: 10, JustifyContent: c.JustifyEnd}, manual, ui.Button{Text: "保存设置", TestID: "保存设置", OnPress: save}),
+		settingsGroup(t, "本机笔记库", ui.FormRow{Title: "当前状态", DetailFunc: a.status.Get, Leading: icon(l.HardDrive, 18, t.muted), MinHeight: 52},
+			ui.FormRow{Title: "查看存储位置", TestID: "查看存储位置", OnPress: func() { a.alert(a.dir) }, Leading: icon(l.Folder, 18, t.muted), MinHeight: 52}),
+	}
 }

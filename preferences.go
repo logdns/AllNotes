@@ -42,44 +42,45 @@ func (a *app) startupSettings(cx *c.Scope, t theme) c.Node {
 	mini := c.NewSignal(cx, minimizedOnLogin(a.dir))
 	// Always ask the OS. Login items may be disabled by policy or in system settings.
 	desktop.LaunchAtLogin(cx, func(actual bool) { on.Set(actual); pending.Set(false) })
-	row := func(name string, checked, disabled func() bool, change func(bool)) c.Node {
-		return c.HStack(rowStyle(36, 8), label(name, 15, t.ink, false), c.Spacer(), ui.Switch{Label: name, TestID: name, Checked: checked, Disabled: disabled, OnChange: change})
+	toggle := func(name string, checked, disabled func() bool, change func(bool)) c.Node {
+		return ui.Switch{Label: name, TestID: name, Checked: checked, Disabled: disabled, OnChange: change}
 	}
 	var background c.Node
 	if w := a.window; w != nil {
-		background = c.VStack(c.Style{Gap: 6},
-			row("关闭窗口后继续运行", w.keep.Get, nil, func(want bool) {
-				if err := w.setKeep(want); err != nil {
-					a.alert("无法保存关闭窗口偏好，原设置未更改。")
-				}
-			}),
-			c.Text{ContentFunc: w.hint, Style: c.Style{FontSize: 14, Color: t.muted, LineHeight: 21}})
+		row := settingRow(t, "关闭窗口后继续运行", l.PanelTop, toggle("关闭窗口后继续运行", w.keep.Get, nil, func(want bool) {
+			if err := w.setKeep(want); err != nil {
+				a.alert("无法保存关闭窗口偏好，原设置未更改。")
+			}
+		}))
+		row.DetailFunc = w.hint
+		background = row
 	}
-	return c.VStack(c.Style{Gap: 6}, divider(t), label("启动与窗口", 17, t.ink, true),
-		row("开机自动启动", on.Get, pending.Get, func(want bool) {
-			if pending.GetUntracked() {
-				return
+	login := settingRow(t, "开机自动启动", l.Power, toggle("开机自动启动", on.Get, pending.Get, func(want bool) {
+		if pending.GetUntracked() {
+			return
+		}
+		pending.Set(true)
+		desktop.SetLaunchAtLogin(cx, want)
+		desktop.LaunchAtLogin(cx, func(actual bool) {
+			on.Set(actual)
+			pending.Set(false)
+			if want != actual {
+				a.alert("系统未应用更改。请先将应用安装到固定位置，并在系统的登录项或启动应用设置中检查权限。")
 			}
-			pending.Set(true)
-			desktop.SetLaunchAtLogin(cx, want)
-			desktop.LaunchAtLogin(cx, func(actual bool) {
-				on.Set(actual)
-				pending.Set(false)
-				if want != actual {
-					a.alert("系统未应用更改。请先将应用安装到固定位置，并在系统的登录项或启动应用设置中检查权限。")
-				}
-			})
-		}),
-		row("自动启动时最小化", mini.Get, func() bool { return pending.Get() || !on.Get() }, func(want bool) {
-			if pending.GetUntracked() || !on.GetUntracked() {
-				return
-			}
-			if err := book.Save(filepath.Join(a.dir, "startup.json"), want); err != nil {
-				a.alert("无法保存窗口偏好。")
-				return
-			}
-			mini.Set(want)
-		}), c.Text{Content: "仅在登录此电脑时生效。手动打开仍显示主窗口。", Style: c.Style{FontSize: 14, Color: t.muted}}, background)
+		})
+	}))
+	miniRow := settingRow(t, "自动启动时最小化", l.Minus, toggle("自动启动时最小化", mini.Get, func() bool { return pending.Get() || !on.Get() }, func(want bool) {
+		if pending.GetUntracked() || !on.GetUntracked() {
+			return
+		}
+		if err := book.Save(filepath.Join(a.dir, "startup.json"), want); err != nil {
+			a.alert("无法保存窗口偏好。")
+			return
+		}
+		mini.Set(want)
+	}))
+	miniRow.Detail = "手动打开仍显示主窗口。"
+	return settingsGroup(t, "启动与窗口", login, miniRow, background)
 }
 
 type updatePanel struct {
@@ -100,27 +101,40 @@ func newUpdatePanel(cx *c.Scope) *updatePanel {
 		progress: c.NewSignal(cx, -1)}
 }
 
-func (u *updatePanel) view(t theme, chip func(string, bool, func()) c.Node, hint func(string) c.Node) c.Node {
-	version := "开发构建"
-	if u.current != "" {
-		version = "v" + u.current
+func (u *updatePanel) version() string {
+	if u.current == "" {
+		return "开发构建"
 	}
-	return c.VStack(c.Style{Gap: 10},
-		c.HStack(rowStyle(32, 9), c.Image{Source: c.ImageSource{Data: logo}, Style: c.Style{Width: c.Pt(30), Height: c.Pt(30)}}, label("关于 AllNotes", 17, t.ink, true), label(version, 14, t.muted, false)),
-		c.Dynamic(func(*c.Scope) c.Node {
-			if u.busy.Get() {
-				return c.VStack(c.Style{Gap: 9}, ui.Progress{Label: "更新进度", Value: func() float32 { return float32(max(0, u.progress.Get())) }, Indeterminate: func() bool { return u.progress.Get() < 0 }}, chip("取消", false, func() {
-					if u.cancel != nil {
-						u.cancel()
-					}
-				}))
-			}
-			actions := []c.Node{chip("检查更新", false, u.check), chip("下载与安装", false, func() { u.cx.OpenURL("https://2sb.org/allnotes/#download", nil) }), chip("Buy Me a Coffee", false, func() { u.cx.OpenURL("https://buymeacoffee.com/logdns", nil) })}
+	return "v" + u.current
+}
+
+func (u *updatePanel) view(t theme) c.Node {
+	action := c.Dynamic(func(*c.Scope) c.Node {
+		if u.busy.Get() {
+			return ui.Button{Text: "取消", TestID: "取消", Variant: ui.ButtonSecondary, OnPress: func() {
+				if u.cancel != nil {
+					u.cancel()
+				}
+			}}
+		}
+		return ui.Button{Text: "检查更新", TestID: "检查更新", Variant: ui.ButtonSecondary, OnPress: u.check}
+	})
+	header := ui.FormRow{Title: "AllNotes", Detail: u.version(), TitleStyle: c.Style{FontSize: 18, FontWeight: c.FontWeightSemibold, LineHeight: 24},
+		DetailStyle: c.Style{FontSize: 13, Color: t.muted}, MinHeight: 78, LeadingWidth: 48,
+		Leading: c.Image{Source: c.ImageSource{Data: logo}, Style: c.Style{Width: c.Pt(48), Height: c.Pt(48)}}, Control: action}
+	return settingsGroup(t, "", header, c.Dynamic(func(*c.Scope) c.Node {
+		var rows []c.Node
+		if u.busy.Get() {
+			rows = append(rows, ui.Progress{Label: "更新进度", Value: func() float32 { return float32(max(0, u.progress.Get())) }, Indeterminate: func() bool { return u.progress.Get() < 0 }})
+		} else {
 			for _, pkg := range u.packages {
-				actions = append(actions, chip("下载更新 · "+pkg.Label, true, func() { u.download(pkg) }))
+				name := "下载更新 · " + pkg.Label
+				rows = append(rows, ui.Button{Text: name, TestID: name, Variant: ui.ButtonTinted, Icon: l.Download, OnPress: func() { u.download(pkg) }})
 			}
-			return c.HStack(c.Style{Wrap: c.Wrap, Gap: 9}, actions...)
-		}), c.Dynamic(func(*c.Scope) c.Node { return hint(u.message.Get()) }))
+		}
+		rows = append(rows, c.Text{ContentFunc: u.message.Get, Style: c.Style{FontSize: 13, LineHeight: 19, Color: t.muted}})
+		return c.VStack(c.Style{Gap: 8, Padding: c.Symmetric(10, 14)}, rows...)
+	}))
 }
 
 // Use the workspace's context, not the button's transient Dynamic. Network
