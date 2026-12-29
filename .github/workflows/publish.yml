@@ -1,0 +1,64 @@
+name: Publish verified release
+on:
+  workflow_dispatch:
+    inputs:
+      checks:
+        description: Successful Checks push run ID on main
+        required: true
+        type: string
+      draft:
+        description: Reviewed draft release ID
+        required: true
+        type: string
+      digest:
+        description: Locally verified SHA-256 of SHA256SUMS
+        required: true
+        type: string
+permissions: {}
+concurrency: publish-allnotes
+jobs:
+  publish:
+    if: github.repository == 'logdns/AllNotes' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      # No checkout or repository scripts in the write-enabled job. Never run downloaded assets.
+      - name: Verify source, tag, signatures manifest and every asset before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKS: ${{ inputs.checks }}
+          DRAFT: ${{ inputs.draft }}
+          DIGEST: ${{ inputs.digest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ $CHECKS =~ ^[0-9]+$ && $DRAFT =~ ^[0-9]+$ && $DIGEST =~ ^[a-f0-9]{64}$ ]]
+          api="repos/$GITHUB_REPOSITORY"
+          gh api "$api/actions/runs/$CHECKS" > run.json
+          jq -e --arg sha "$GITHUB_SHA" '.head_sha==$sha and .head_branch=="main" and .event=="push" and .path==".github/workflows/ci.yml" and .conclusion=="success"' run.json
+          gh api "$api/releases/$DRAFT" > draft.json
+          tag=$(jq -er --arg sha "$GITHUB_SHA" 'select(.draft and (.prerelease|not) and .target_commitish==$sha and (.assets|length)==10) | .tag_name' draft.json)
+          [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          old=$(gh api "$api/releases/latest" --jq .tag_name)
+          [[ $old != "$tag" && $(printf '%s\n' "$old" "$tag" | sort -V | tail -1) == "$tag" ]]
+          [[ $(gh api "$api/commits/$tag" --jq .sha) == "$GITHUB_SHA" ]]
+          version=${tag#v}
+          mkdir assets
+          cd assets
+          for file in SHA256SUMS BUILD.txt allnotes-"$version"-{macos-arm64.dmg,ios-simulator.zip,linux-x64.AppImage,linux-x64.deb,linux-x64.pkg.tar.gz,windows-x64-setup.exe,windows-x64-portable.zip,android-arm64.apk}; do
+            id=$(jq -er --arg n "$file" '.assets[]|select(.name==$n and .state=="uploaded" and .size>0 and .size<=67108864)|.id' ../draft.json)
+            gh api -H 'Accept: application/octet-stream' "$api/releases/assets/$id" > "$file"
+            hash=$(sha256sum "$file" | cut -d' ' -f1)
+            jq -e --arg n "$file" --arg h "sha256:$hash" '.assets[]|select(.name==$n)|.digest==$h' ../draft.json
+          done
+          echo "$DIGEST  SHA256SUMS" | sha256sum -c -
+          sha256sum BUILD.txt allnotes-* | cmp - SHA256SUMS
+          grep -Fx "AllNotes $version" BUILD.txt
+          grep -Fx "commit $GITHUB_SHA" BUILD.txt
+          grep -Fx "actions $CHECKS/$(jq -r .run_attempt ../run.json)" BUILD.txt
+          [[ $(gh api "$api/commits/main" --jq .sha) == "$GITHUB_SHA" ]]
+          gh api "$api/releases/$DRAFT" | jq -e --slurpfile d ../draft.json '.draft and .tag_name==$d[0].tag_name and .target_commitish==$d[0].target_commitish and (.assets|map(.digest))==($d[0].assets|map(.digest))'
+          gh api -X PATCH "$api/releases/$DRAFT" -F draft=false -F prerelease=false -f make_latest=true --jq .html_url
