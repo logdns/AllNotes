@@ -1,6 +1,6 @@
 # AllNotes 真实界面
 
-界面测试使用演示数据与临时库。桌面截图来自 macOS 原生测试；手机截图来自 iOS 27 与 Android 15 模拟器，展示的是与本版共用的编辑、提醒和设置界面，不是物理设备验收记录。点击图片可查看细节。
+界面测试使用演示数据与临时库。桌面截图来自 macOS 原生测试及 GitHub Actions 托管的 Windows 和 Linux 桌面；手机截图来自 iOS 27 与 Android 15 模拟器，展示的是与本版共用的编辑、提醒和设置界面，不是物理设备验收记录。点击图片可查看细节。
 
 ## 三栏工作区
 
@@ -29,6 +29,13 @@
 ![桌面设置](screenshots/preferences.png)
 
 ![存储与同步](screenshots/storage.png)
+
+## Windows 与 Linux
+
+| 界面 | Windows | Linux（Xvfb） |
+| --- | --- | --- |
+| 通用设置 | ![Windows 设置](screenshots/windows-preferences.png) | ![Linux 设置](screenshots/linux-preferences.png) |
+| 批量选择 | ![Windows 批量选择](screenshots/windows-selection.png) | ![Linux 批量选择](screenshots/linux-selection.png) |
 
 ## iPhone 与 Android
 

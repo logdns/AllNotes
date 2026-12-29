@@ -45,7 +45,7 @@ unzip -tq "$portable"
 unzip -p "$portable" AllNotes.exe | cmp - "$exe"
 apk="$out/allnotes-$version-android-arm64.apk"
 apksigner sign --ks "$keys/android.p12" --ks-key-alias allnotes --ks-pass "file:$keys/android.pass" \
-  --key-pass "file:$keys/android.pass" --v4-signing-enabled false --out "$apk" "$input/intermediate.apk"
+  --v4-signing-enabled false --out "$apk" "$input/intermediate.apk"
 apksigner verify --verbose --print-certs "$apk" | tee "$build/android-signature.txt"
 grep -Fq 'a0749e40fa13a4d0fe220241093fc3dc570ea8cebcfc2049f2f99d6dedc1aaf0' "$build/android-signature.txt"
 cp "$input/SOURCE.txt" "$out/BUILD.txt"
