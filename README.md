@@ -8,21 +8,19 @@
 
 ![macOS 三栏、图文笔记和清单](docs/screenshots/desktop.png)
 
-## 下载 v0.3.0
+## 下载 v0.4.0
 
 | 平台 | 下载 | 说明 |
 | --- | --- | --- |
-| Windows x64 | [安装版](https://github.com/logdns/AllNotes/releases/download/v0.3.0/allnotes-0.3.0-windows-x64-setup.exe) · [免安装 ZIP](https://github.com/logdns/AllNotes/releases/download/v0.3.0/allnotes-0.3.0-windows-x64-portable.zip) | 项目自签名，解压后运行 AllNotes.exe |
-| macOS Apple Silicon | [DMG](https://github.com/logdns/AllNotes/releases/download/v0.3.0/allnotes-0.3.0-macos-arm64.dmg) | 临时签名，未公证。[首次打不开？](docs/PACKAGES.md#macos) |
-| Linux x64 | [AppImage](https://github.com/logdns/AllNotes/releases/download/v0.3.0/allnotes-0.3.0-linux-x64.AppImage) · [DEB](https://github.com/logdns/AllNotes/releases/download/v0.3.0/allnotes-0.3.0-linux-x64.deb) · [Arch](https://github.com/logdns/AllNotes/releases/download/v0.3.0/allnotes-0.3.0-linux-x64.pkg.tar.gz) | 按发行版选择 |
-| Android ARM64 | [APK](https://github.com/logdns/AllNotes/releases/download/v0.3.0/allnotes-0.3.0-android-arm64.apk) | 沿用 v0.2.1 项目签名 |
-| iOS Simulator | [ZIP](https://github.com/logdns/AllNotes/releases/download/v0.3.0/allnotes-0.3.0-ios-simulator.zip) | 仅 Xcode 模拟器，不是 iPhone 真机 IPA |
+| Windows x64 | [安装版](https://github.com/logdns/AllNotes/releases/download/v0.4.0/allnotes-0.4.0-windows-x64-setup.exe) · [免安装 ZIP](https://github.com/logdns/AllNotes/releases/download/v0.4.0/allnotes-0.4.0-windows-x64-portable.zip) | 项目自签名，解压后运行 AllNotes.exe |
+| macOS Apple Silicon | [DMG](https://github.com/logdns/AllNotes/releases/download/v0.4.0/allnotes-0.4.0-macos-arm64.dmg) | 临时签名，未公证。[首次打不开？](docs/PACKAGES.md#macos) |
+| Linux x64 | [AppImage](https://github.com/logdns/AllNotes/releases/download/v0.4.0/allnotes-0.4.0-linux-x64.AppImage) · [DEB](https://github.com/logdns/AllNotes/releases/download/v0.4.0/allnotes-0.4.0-linux-x64.deb) · [Arch](https://github.com/logdns/AllNotes/releases/download/v0.4.0/allnotes-0.4.0-linux-x64.pkg.tar.gz) | 按发行版选择 |
+| Android ARM64 | [APK](https://github.com/logdns/AllNotes/releases/download/v0.4.0/allnotes-0.4.0-android-arm64.apk) | 沿用 v0.2.1 项目签名 |
+| iOS Simulator | [ZIP](https://github.com/logdns/AllNotes/releases/download/v0.4.0/allnotes-0.4.0-ios-simulator.zip) | 仅 Xcode 模拟器，不是 iPhone 真机 IPA |
 
-[SHA-256 清单](https://github.com/logdns/AllNotes/releases/download/v0.3.0/SHA256SUMS) · [安装、校验及回退](docs/PACKAGES.md)。升级前退出并备份。Windows 与 Linux 仅交叉构建；手机已做模拟器测试。
+[SHA-256 清单](https://github.com/logdns/AllNotes/releases/download/v0.4.0/SHA256SUMS) · [安装、校验及回退](docs/PACKAGES.md)。升级前退出并备份。Windows 与 Linux 使用 GitHub Actions 托管桌面进行原生 UI 回归，手机使用模拟器；不代表实体设备验收。
 
-## v0.4.0 候选版：多选与分组设置
-
-以下改动尚未包含在上方 v0.3.0 安装包中。
+## v0.4.0：多选与分组设置
 
 - 在列表标题右侧点「选择备忘录」，或长按一条笔记。桌面还可用 ⌘ / Ctrl 点选、Shift 连选。在选择模式下，⌘ / Ctrl + A 全选当前列表，Esc 取消。
 - 按文件夹、标签或搜索结果筛选后再全选，可批量置顶、取消置顶、移动或删除。切换文件夹或更改搜索条件会退出选择模式。
@@ -31,9 +29,9 @@
 
 ## 更新与启动
 
-- **检查更新**：打开齿轮「设置」，点「检查更新」。发现新版后可选择安装包，在应用内下载并校验，通过后选择保存位置。安装由你确认和完成。旧版用户需先手动下载本版。
+- **检查更新**：打开齿轮「设置」，点「检查更新」。发现新版后可选择安装包，在应用内下载并校验，通过后选择保存位置。安装由你确认和完成。v0.2.1 及更早版本需先手动下载。
 - **最小化**：桌面端点设置右上角的减号、笔记「更多操作 → 最小化窗口」，或按 ⌘ / Ctrl + M。最小化不会退出程序。
-- **关闭窗口**（⌘ / Ctrl + W）：macOS 默认保留应用，点 Dock 图标恢复；Windows、Linux 默认退出。可在「设置 → 启动与窗口 → 关闭窗口后继续运行」更改。Windows、Linux 开启后关窗收至托盘；无托盘时改为最小化。
+- **关闭窗口**（⌘ / Ctrl + W）：macOS 默认保留应用，点 Dock 图标恢复；Windows、Linux 默认退出。可在「设置 → 通用 → 启动与窗口 → 关闭窗口后继续运行」更改。Windows、Linux 开启后关窗收至托盘；无托盘时改为最小化。
 - **退出**（⌘ / Ctrl + Q）：选择「更多操作 → 退出 AllNotes」或「设置 → 关于」中的退出按钮（v0.3.0 在设置页底部）。若本机保存失败会重试；仍失败或正在同步、更新时会先询问。
 - **开机自动启动**：在「启动与窗口」开启。可再选「自动启动时最小化」。这两个开关默认关闭，仅作用于本机；手动启动不主动最小化。
 

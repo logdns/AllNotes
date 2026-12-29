@@ -51,6 +51,10 @@ func TestDesktopViews(t *testing.T) {
 	app.Type("id:search", "工作")
 	app.Press("id:本周工作清单")
 	app.Screenshot("search")
+	// The host may constrain the window below the three-column breakpoint.
+	if len(app.Query("id:设置")) == 0 {
+		app.Press("id:文件夹")
+	}
 	app.Press("id:设置")
 	app.Find("id:检查更新")
 	app.Screenshot("preferences")

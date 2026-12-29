@@ -17,7 +17,7 @@
 在下载目录对照 SHA256SUMS 对应行。只需下载你的安装包和清单。GitHub 自动附带的 Source code 是源码，不是程序。
 
 ~~~powershell
-Get-FileHash .\allnotes-0.3.0-windows-x64-portable.zip -Algorithm SHA256
+Get-FileHash .\allnotes-0.4.0-windows-x64-portable.zip -Algorithm SHA256
 # 解压后进入 AllNotes.exe 所在目录
 (Get-AuthenticodeSignature .\AllNotes.exe).SignerCertificate.GetCertHashString('SHA256')
 ~~~
@@ -26,9 +26,9 @@ Get-FileHash .\allnotes-0.3.0-windows-x64-portable.zip -Algorithm SHA256
 
 ~~~sh
 # macOS
-shasum -a 256 allnotes-0.3.0-macos-arm64.dmg
+shasum -a 256 allnotes-0.4.0-macos-arm64.dmg
 # Linux
-sha256sum allnotes-0.3.0-linux-x64.AppImage
+sha256sum allnotes-0.4.0-linux-x64.AppImage
 ~~~
 
 Android 证书 SHA-256：`a0749e40fa13a4d0fe220241093fc3dc570ea8cebcfc2049f2f99d6dedc1aaf0`。可使用 Android SDK 的 `apksigner verify --print-certs` 复核。旧调试包用户请先在另一设备或隔离环境确认备份能恢复。同步快照不含本机提醒或密码。

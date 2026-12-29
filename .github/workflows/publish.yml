@@ -26,7 +26,7 @@ jobs:
       contents: write
     steps:
       # No checkout or repository scripts in the write-enabled job. Never run downloaded assets.
-      - name: Verify source, tag, signatures manifest and every asset before publishing
+      - name: Verify source, tag, checksum manifest and every asset before publishing
         env:
           GH_TOKEN: ${{ github.token }}
           CHECKS: ${{ inputs.checks }}
@@ -35,6 +35,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export LC_ALL=C
           [[ $CHECKS =~ ^[0-9]+$ && $DRAFT =~ ^[0-9]+$ && $DIGEST =~ ^[a-f0-9]{64}$ ]]
           api="repos/$GITHUB_REPOSITORY"
           gh api "$api/actions/runs/$CHECKS" > run.json

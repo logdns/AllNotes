@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # No project signing credentials on hosted runners. NOT a distribution directory.
 set -euo pipefail
+export LC_ALL=C
 cd "$(dirname "$0")/.."
 version=$(awk '/^version: /{print $2}' nsgo.yaml)
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $(git rev-parse HEAD) == "$GITHUB_SHA" ]]
