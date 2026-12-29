@@ -2,9 +2,9 @@
 
 # AllNotes · 本地优先的备忘录
 
-打开就能写，不必注册。用文件夹和标签整理笔记，把清单、照片、表格放进同一页。可选 WebDAV、S3 或同步目录，默认只保存在本机。
+AllNotes 是一款本地优先的跨平台原生备忘录。不用注册，断网也能写。把照片放进旅行计划，给清单设一次性提醒，用标签和关键词找回笔记。默认只保存在本机，需要时再启用 WebDAV、S3 或同步目录。
 
-[软件主页与 Packages](https://2sb.org/packages/allnotes/) · [GitHub Releases](https://github.com/logdns/AllNotes/releases/tag/v0.2.1) · [全部截图](docs/GALLERY.md) · [☕ Buy Me a Coffee](https://buymeacoffee.com/logdns)
+[AllNotes 官网](https://2sb.org/allnotes/) · [选择下载包](https://2sb.org/allnotes/#download) · [GitHub Releases](https://github.com/logdns/AllNotes/releases/tag/v0.2.1) · [全部截图](docs/GALLERY.md) · [☕ Buy Me a Coffee](https://buymeacoffee.com/logdns)
 
 ![macOS 三栏：文件夹、笔记列表与京都旅行清单](docs/screenshots/desktop.png)
 

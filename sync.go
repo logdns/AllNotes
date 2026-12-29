@@ -365,7 +365,7 @@ func (a *app) settings(cx *c.Scope, t theme) c.Node {
 		a.spotlightSettings(t), divider(t), label("本机笔记库", 15, t.ink, true), hint(a.dir),
 		divider(t), label("关于 AllNotes", 15, t.ink, true),
 		c.HStack(c.Style{Wrap: c.Wrap, Gap: 10},
-			chip("下载与安装", false, func() { cx.OpenURL("https://2sb.org/packages/allnotes/", nil) }),
+			chip("下载与安装", false, func() { cx.OpenURL("https://2sb.org/allnotes/#download", nil) }),
 			chip("Buy Me a Coffee", false, func() { cx.OpenURL("https://buymeacoffee.com/logdns", nil) })),
 		hint("以上链接将在浏览器中打开。支持开发完全自愿，不影响任何功能。"))}}
 }

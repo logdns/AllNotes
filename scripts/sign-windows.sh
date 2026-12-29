@@ -7,7 +7,7 @@ file=${1:?Expected one PE file}
 tmp=$(mktemp -d "$(dirname "$file")/.sign.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 osslsigncode sign -h sha256 -certs "$keydir/windows.crt" -key "$keydir/windows.key" \
-  -readpass "$keydir/windows.pass" -n AllNotes -i https://2sb.org/packages/allnotes/ \
+  -readpass "$keydir/windows.pass" -n AllNotes -i https://2sb.org/allnotes/ \
   -in "$file" -out "$tmp/signed.exe"
 osslsigncode verify -CAfile "$keydir/windows.crt" -in "$tmp/signed.exe"
 mv "$tmp/signed.exe" "$file"

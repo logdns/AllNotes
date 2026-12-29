@@ -1,6 +1,6 @@
 # AllNotes Packages
 
-[软件独立页](https://2sb.org/packages/allnotes/) · [发布说明](https://github.com/logdns/AllNotes/releases/tag/v0.2.1) · [支持开发](https://buymeacoffee.com/logdns)
+[AllNotes 官网](https://2sb.org/allnotes/) · [按平台下载](https://2sb.org/allnotes/#download) · [发布说明](https://github.com/logdns/AllNotes/releases/tag/v0.2.1) · [支持开发](https://buymeacoffee.com/logdns)
 
 | 平台 | 下载 v0.2.1 | 安装与限制 |
 | --- | --- | --- |
