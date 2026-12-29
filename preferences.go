@@ -26,17 +26,6 @@ func minimizedOnLogin(dir string) bool {
 	return bytes.Equal(bytes.TrimSpace(b), []byte("true"))
 }
 
-// Bind this to the window, not the workspace: switching out of demo mode
-// must never repeat a login launch.
-func initWindow(cx *c.Scope, dir string) {
-	if !cx.Env().Desktop() {
-		return
-	}
-	cx.OnKey("mod+m", cx.MinimizeWindow)
-	if desktop.LaunchedAtLogin(cx) && minimizedOnLogin(dir) {
-		cx.Post(cx.MinimizeWindow)
-	}
-}
 func minimizeButton(cx *c.Scope, t theme) c.Node {
 	if !cx.Env().Desktop() {
 		return nil
@@ -55,6 +44,16 @@ func (a *app) startupSettings(cx *c.Scope, t theme) c.Node {
 	desktop.LaunchAtLogin(cx, func(actual bool) { on.Set(actual); pending.Set(false) })
 	row := func(name string, checked, disabled func() bool, change func(bool)) c.Node {
 		return c.HStack(rowStyle(36, 8), label(name, 15, t.ink, false), c.Spacer(), ui.Switch{Label: name, TestID: name, Checked: checked, Disabled: disabled, OnChange: change})
+	}
+	var background c.Node
+	if w := a.window; w != nil {
+		background = c.VStack(c.Style{Gap: 6},
+			row("关闭窗口后继续运行", w.keep.Get, nil, func(want bool) {
+				if err := w.setKeep(want); err != nil {
+					a.alert("无法保存关闭窗口偏好，原设置未更改。")
+				}
+			}),
+			c.Text{ContentFunc: w.hint, Style: c.Style{FontSize: 14, Color: t.muted, LineHeight: 21}})
 	}
 	return c.VStack(c.Style{Gap: 6}, divider(t), label("启动与窗口", 17, t.ink, true),
 		row("开机自动启动", on.Get, pending.Get, func(want bool) {
@@ -80,7 +79,7 @@ func (a *app) startupSettings(cx *c.Scope, t theme) c.Node {
 				return
 			}
 			mini.Set(want)
-		}), c.Text{Content: "仅在登录此电脑时生效。手动打开仍显示主窗口。", Style: c.Style{FontSize: 14, Color: t.muted}})
+		}), c.Text{Content: "仅在登录此电脑时生效。手动打开仍显示主窗口。", Style: c.Style{FontSize: 14, Color: t.muted}}, background)
 }
 
 type updatePanel struct {

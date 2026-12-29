@@ -65,6 +65,7 @@ type app struct {
 	syncState
 	nativeState
 	updates        *updatePanel
+	window         *desktopWindow
 	demo, floating *c.Signal[bool]
 }
 
@@ -77,21 +78,21 @@ func Root(cx *c.Scope) c.Node {
 
 func openApp(cx *c.Scope, dir string) c.Node {
 	cx.SetTitle("AllNotes")
-	initWindow(cx, dir)
+	window := initWindow(cx, dir)
 	demo := c.NewSignal(cx, false)
 	floating := c.NewSignal(cx, false)
 	return c.Dynamic(func(*c.Scope) c.Node {
 		showingDemo := demo.Get()
 		return c.Func(func(cx *c.Scope) c.Node {
 			if showingDemo {
-				return workspace(cx, "", demo, floating)
+				return workspace(cx, "", demo, floating, window)
 			}
-			return workspace(cx, dir, demo, floating)
+			return workspace(cx, dir, demo, floating, window)
 		})
 	})
 }
 
-func workspace(cx *c.Scope, dir string, demo, floating *c.Signal[bool]) c.Node {
+func workspace(cx *c.Scope, dir string, demo, floating *c.Signal[bool], window *desktopWindow) c.Node {
 	var s book.Snapshot
 	var device string
 	var err error
@@ -104,7 +105,7 @@ func workspace(cx *c.Scope, dir string, demo, floating *c.Signal[bool]) c.Node {
 	if err != nil {
 		return c.Text{Content: fmt.Sprintf("无法打开笔记库，原文件已保留。\n%s\n%v", dir, err), Style: c.Style{Padding: c.All(24), Color: c.ColorText}}
 	}
-	a := &app{demo: demo, floating: floating, cx: cx, dir: dir, device: device, library: s, rev: c.NewSignal(cx, 0), reload: c.NewSignal(cx, 0),
+	a := &app{window: window, demo: demo, floating: floating, cx: cx, dir: dir, device: device, library: s, rev: c.NewSignal(cx, 0), reload: c.NewSignal(cx, 0),
 		folder: c.NewSignal(cx, ""), selected: c.NewSignal(cx, ""), query: c.NewSignal(cx, ""), screen: c.NewSignal(cx, "list"), sidebar: c.NewSignal(cx, true), reading: c.NewSignal(cx, false), status: c.NewSignal(cx, "仅本机"), saveError: c.NewSignal(cx, "")}
 	a.compact = c.NewMemo(cx, func() bool { return cx.Env().Window().Width < 760 })
 	a.narrow = c.NewMemo(cx, func() bool { return cx.Env().Window().Width < 1010 })
@@ -113,10 +114,13 @@ func workspace(cx *c.Scope, dir string, demo, floating *c.Signal[bool]) c.Node {
 		a.initNative()
 		a.initSync()
 		a.updates = newUpdatePanel(cx)
+		if window != nil {
+			cx.OnQuitRequest(a.confirmQuit)
+		}
 	} else {
 		// Consume native activations in the isolated workspace, never reveal the real library.
-		cx.OnOpenLinks(func([]string) {})
-		cx.OnNotificationPress(func(string) {})
+		cx.OnOpenLinks(func([]string) { a.restoreWindow() })
+		cx.OnNotificationPress(func(string) { a.restoreWindow() })
 		a.status.Set("演示中 · 退出演示")
 	}
 	cx.OnBackPress(a.back)

@@ -87,7 +87,9 @@ func (a *app) initNative() {
 }
 
 func (a *app) restoreWindow() {
-	if a.cx.Env().Desktop() {
+	if a.window != nil {
+		a.window.restore()
+	} else if a.cx.Env().Desktop() {
 		a.cx.OrderFront()
 	}
 }

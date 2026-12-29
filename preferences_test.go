@@ -93,7 +93,7 @@ func TestNoMobileLoginSettings(t *testing.T) {
 	app.Press("id:文件夹")
 	app.Press("id:设置")
 	app.Find("id:检查更新")
-	if len(app.Query("id:开机自动启动"))+len(app.Query("id:最小化窗口")) != 0 {
+	if len(app.Query("id:开机自动启动"))+len(app.Query("id:最小化窗口"))+len(app.Query("id:关闭窗口后继续运行"))+len(app.Query("id:退出 AllNotes")) != 0 {
 		t.Fatal("desktop controls on phone")
 	}
 }

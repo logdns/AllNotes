@@ -355,6 +355,10 @@ func (a *app) settings(cx *c.Scope, t theme) c.Node {
 		return c.VStack(c.Style{Gap: 14}, nodes...)
 	})
 	save := func() { draft.Minutes = interval.Get(); a.configure(draft, secret.Get()) }
+	var quit c.Node
+	if cx.Env().Desktop() {
+		quit = chip("退出 AllNotes", false, a.cx.RequestQuit)
+	}
 	actions := []c.Node{chip("保存设置", true, save)}
 	if a.cfg.enabled() {
 		actions = append(actions, chip("同步已保存的配置", false, a.startSync))
@@ -366,5 +370,5 @@ func (a *app) settings(cx *c.Scope, t theme) c.Node {
 		divider(t), label("存储与同步", 17, t.ink, true),
 		c.Text{ContentFunc: a.status.Get, Style: c.Style{FontSize: 15, Color: t.muted}}, choices, details, c.HStack(c.Style{Wrap: c.Wrap, Gap: 10}, actions...),
 		a.spotlightSettings(t), divider(t), label("本机笔记库", 15, t.ink, true), hint(a.dir),
-		chip("MIT 开源许可", false, func() { a.alert(license) }))}}
+		c.HStack(c.Style{Wrap: c.Wrap, Gap: 9}, chip("MIT 开源许可", false, func() { a.alert(license) }), quit))}}
 }

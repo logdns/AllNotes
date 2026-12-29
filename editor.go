@@ -274,7 +274,7 @@ func (a *app) more(n book.Note, doc *rich.Session) {
 		actions = append(actions, c.AlertAction{Label: "永久删除", Role: c.AlertDestructive})
 	}
 	if a.cx.Env().Desktop() {
-		actions = append(actions, c.AlertAction{Label: "最小化窗口"})
+		actions = append(actions, c.AlertAction{Label: "最小化窗口"}, c.AlertAction{Label: "关闭窗口"}, c.AlertAction{Label: "退出 AllNotes"})
 	}
 	actions = append(actions, c.AlertAction{Label: "取消", Role: c.AlertCancel})
 	a.cx.ShowAlert(c.AlertConfig{Title: n.Name(), Sheet: true, Cancelable: true, Actions: actions}, func(i int) {
@@ -291,10 +291,14 @@ func (a *app) more(n book.Note, doc *rich.Session) {
 			})
 		case 1:
 			a.openSettings()
-		case 3:
+		case 3: // Cancel on mobile.
 			if a.cx.Env().Desktop() {
 				a.cx.MinimizeWindow()
 			}
+		case 4:
+			a.cx.CloseWindow()
+		case 5:
+			a.cx.RequestQuit()
 		case 2:
 			if n.Deleted {
 				a.cx.ShowAlert(c.AlertConfig{Title: "永久删除这条备忘录？", Message: "此操作无法撤销。其他设备要在同步后才会移除副本。", Cancelable: true, Actions: []c.AlertAction{{Label: "取消", Role: c.AlertCancel}, {Label: "永久删除", Role: c.AlertDestructive}}}, func(idx int) {
