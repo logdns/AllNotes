@@ -22,6 +22,10 @@ go tool nsgo test -target android -device '测试设备序列号' -run TestCompa
 
 使用临时库。macOS 原生窗口测试覆盖最小化、关窗和链接恢复；三端窗口事件、托盘丢失与退出确认另有模拟测试。登录启动和更新流程用测试替身验证开关、系统拒绝、启动方式、下载取消与校验失败。原生界面测试不能代替物理设备重启、通知或真实云端验收。不得自动修改开发机登录项。
 
+## Windows / Linux 实体机验收
+
+使用候选安装包、独立测试账户与临时数据，按 [桌面验收清单](DESKTOP-QA.md) 分别记录结果。设备上的原生测试可辅助定位问题，不能取代安装包实测。修改程序或重打包后必须核对摘要并复测。
+
 ## 发版检查
 
 1. 更新 nsgo.yaml、README、CHANGELOG 和官网资料。审阅所有公开文件、历史、标签、截图与忽略项，禁止提交私人工作流、账号、数据、签名材料和构建缓存。等同一提交的 [Checks](https://github.com/logdns/AllNotes/actions/workflows/ci.yml) 通过。

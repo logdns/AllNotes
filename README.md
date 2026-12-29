@@ -20,7 +20,7 @@
 
 [SHA-256 清单](https://github.com/logdns/AllNotes/releases/download/v0.3.0/SHA256SUMS) · [安装、校验及回退](docs/PACKAGES.md)。升级前退出并备份。Windows 与 Linux 仅交叉构建；手机已做模拟器测试。
 
-## 开发版：多选与分组设置
+## v0.4.0 候选版：多选与分组设置
 
 以下改动尚未包含在上方 v0.3.0 安装包中。
 
