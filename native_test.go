@@ -73,7 +73,7 @@ func TestDeviceSearch(t *testing.T) {
 	if len(app.IndexedItems()) > 0 {
 		t.Fatal("opted in by default")
 	}
-	app.Press("id:同步设置")
+	app.Press("id:设置")
 	app.Press("id:开启 Spotlight 标题搜索")
 	app.WaitFor("text:已索引 9 个标题", 2*time.Second)
 	for _, v := range app.IndexedItems() {
@@ -85,7 +85,7 @@ func TestDeviceSearch(t *testing.T) {
 	app.Press("id:移到最近删除")
 	app.Advance(time.Second)
 	app.WaitUntil(time.Second, func() bool { return len(app.IndexedItems()) == 8 })
-	app.Press("id:同步设置")
+	app.Press("id:设置")
 	app.Press("id:关闭并清除 Spotlight 索引")
 	app.WaitFor("text:已清除系统索引", 2*time.Second)
 	if len(app.IndexedItems()) != 0 {

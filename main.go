@@ -20,7 +20,11 @@ var logo []byte
 //go:embed assets/kyoto.jpg
 var kyoto []byte
 
-func main() { nsgo.Run(Root, nsgo.WindowSize(1260, 800)) }
+// Use an application scope so Windows and Linux also have a desktop host
+// for login items and window commands, rather than just a root view.
+func main() {
+	nsgo.Run(func(cx *c.Scope) { nsgo.SetMainView(cx, Root) }, nsgo.WindowSize(1260, 800))
+}
 
 func newSession(json, markdown string) (*rich.Session, error) {
 	return rich.NewSession(rich.SessionConfig{JSON: json, Markdown: markdown, Extensions: append(rich.StarterKit(rich.StarterOptions{}), rich.TableKit(rich.TableOptions{FullWidth: true}))})
@@ -60,6 +64,7 @@ type app struct {
 	saveError, status               *c.Signal[string]
 	syncState
 	nativeState
+	updates        *updatePanel
 	demo, floating *c.Signal[bool]
 }
 
@@ -72,6 +77,7 @@ func Root(cx *c.Scope) c.Node {
 
 func openApp(cx *c.Scope, dir string) c.Node {
 	cx.SetTitle("AllNotes")
+	initWindow(cx, dir)
 	demo := c.NewSignal(cx, false)
 	floating := c.NewSignal(cx, false)
 	return c.Dynamic(func(*c.Scope) c.Node {
@@ -106,6 +112,7 @@ func workspace(cx *c.Scope, dir string, demo, floating *c.Signal[bool]) c.Node {
 	if dir != "" {
 		a.initNative()
 		a.initSync()
+		a.updates = newUpdatePanel(cx)
 	} else {
 		// Consume native activations in the isolated workspace, never reveal the real library.
 		cx.OnOpenLinks(func([]string) {})

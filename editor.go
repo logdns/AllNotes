@@ -263,7 +263,7 @@ func noteImage(cx *c.Scope, p rich.NodeProps) c.Node {
 }
 
 func (a *app) more(n book.Note, doc *rich.Session) {
-	settings := "同步设置"
+	settings := "设置"
 	if a.dir == "" {
 		settings = "退出演示"
 	}
@@ -272,6 +272,9 @@ func (a *app) more(n book.Note, doc *rich.Session) {
 		actions = append(actions, c.AlertAction{Label: "移动到文件夹"})
 	} else {
 		actions = append(actions, c.AlertAction{Label: "永久删除", Role: c.AlertDestructive})
+	}
+	if a.cx.Env().Desktop() {
+		actions = append(actions, c.AlertAction{Label: "最小化窗口"})
 	}
 	actions = append(actions, c.AlertAction{Label: "取消", Role: c.AlertCancel})
 	a.cx.ShowAlert(c.AlertConfig{Title: n.Name(), Sheet: true, Cancelable: true, Actions: actions}, func(i int) {
@@ -288,6 +291,10 @@ func (a *app) more(n book.Note, doc *rich.Session) {
 			})
 		case 1:
 			a.openSettings()
+		case 3:
+			if a.cx.Env().Desktop() {
+				a.cx.MinimizeWindow()
+			}
 		case 2:
 			if n.Deleted {
 				a.cx.ShowAlert(c.AlertConfig{Title: "永久删除这条备忘录？", Message: "此操作无法撤销。其他设备要在同步后才会移除副本。", Cancelable: true, Actions: []c.AlertAction{{Label: "取消", Role: c.AlertCancel}, {Label: "永久删除", Role: c.AlertDestructive}}}, func(idx int) {

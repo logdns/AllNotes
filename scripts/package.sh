@@ -17,7 +17,7 @@ command -v apksigner
 targets=macos_arm64,linux_x64,windows_x64,android_arm64,ios_simulator
 go tool nsgo check -target "$targets"
 mkdir -p dist
-build=$(mktemp -d "dist/preview-$version-XXXXXX")
+build=$(mktemp -d "dist/release-$version-XXXXXX")
 NSGO_KEYSTORE_PASSWORD="$(<"$keys/android.pass")" NSGO_KEY_PASSWORD="$(<"$keys/android.pass")" \
   go tool nsgo build -output "$build" -target "$targets" -sign - -open=false -installers=true \
   -sign-command 'bash scripts/sign-windows.sh %1' -keystore "$keys/android.p12" -key-alias allnotes
@@ -34,7 +34,7 @@ portable="$bundle/allnotes-$version-windows-x64-portable.zip"
 for file in "$win/AllNotes.exe" "$bundle/allnotes-$version-windows-x64-setup.exe"; do
   osslsigncode verify -CAfile "$keys/windows.crt" -in "$file"
 done
-zip -q -j -X "$portable" "$win/AllNotes.exe" "$win/THIRD_PARTY_NOTICES.txt"
+zip -q -j -X "$portable" "$win/AllNotes.exe" "$win/THIRD_PARTY_NOTICES.txt" LICENSE
 unzip -tq "$portable"
 unzip -p "$portable" AllNotes.exe | cmp - "$win/AllNotes.exe"
 apksigner verify --verbose --print-certs "$bundle/allnotes-$version-android-arm64.apk"

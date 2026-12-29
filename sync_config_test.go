@@ -12,7 +12,7 @@ import (
 func TestManualCredentialsAreNotInFiles(t *testing.T) {
 	dir := t.TempDir()
 	app := nativeTest(t, dir)
-	app.Press("id:同步设置")
+	app.Press("id:设置")
 	app.Press("id:WebDAV")
 	app.Type("label:已存在的 WebDAV 目录（HTTPS）", "https://dav.example.org/private/")
 	app.Type("label:用户名", "tester")
@@ -38,7 +38,7 @@ func TestManualCredentialsAreNotInFiles(t *testing.T) {
 	if cfg.Account == "" || cfg.Minutes != -1 || cfg.Provider != "WebDAV" || cfg.User != "tester" || !strings.HasPrefix(cfg.Endpoint, "https://") {
 		t.Fatal("manual settings were not saved")
 	}
-	app.Press("id:同步设置")
+	app.Press("id:设置")
 	app.Press("id:仅本机")
 	app.Press("id:保存设置")
 	app.WaitFor("id:新建备忘录", 2*time.Second)

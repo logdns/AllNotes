@@ -68,7 +68,7 @@ func (a *app) folders(t theme, mobile bool) c.Node {
 	box.Background = t.side
 	title := c.HStack(rowStyle(62, 10).Merge(c.Style{Padding: c.Symmetric(0, 20)}),
 		c.Image{Source: c.ImageSource{Data: logo}, Style: c.Style{Width: c.Pt(30), Height: c.Pt(30)}}, label("AllNotes", 21, t.ink, true), c.Spacer(),
-		tool("同步设置", l.Settings, t.muted, a.openSettings))
+		tool("设置", l.Settings, t.muted, a.openSettings))
 	items := c.Dynamic(func(*c.Scope) c.Node {
 		a.rev.Get()
 		counts := map[string]int{}

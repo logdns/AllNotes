@@ -37,7 +37,7 @@ func TestWorkspace(t *testing.T) {
 }
 func TestDesktopViews(t *testing.T) {
 	dir := t.TempDir()
-	app := nsgotest.Start(t, func(cx *c.Scope) c.Node { return openApp(cx, dir) },
+	app := nsgotest.StartApp(t, func(root *c.Scope) { root.SetMainView(func(cx *c.Scope) c.Node { return openApp(cx, dir) }) },
 		nsgotest.Size(1260, 800), nsgotest.PendingAlerts())
 	app.Press("id:阅读模式")
 	app.Screenshot("reading")
@@ -51,9 +51,11 @@ func TestDesktopViews(t *testing.T) {
 	app.Type("id:search", "工作")
 	app.Press("id:本周工作清单")
 	app.Screenshot("search")
-	app.Press("id:同步设置")
+	app.Press("id:设置")
 	app.Find("id:下载与安装")
 	app.Find("id:Buy Me a Coffee")
+	app.Find("id:检查更新")
+	app.Screenshot("preferences")
 }
 
 func TestCompact(t *testing.T) {
@@ -69,7 +71,7 @@ func TestCompact(t *testing.T) {
 	app.Press("id:返回笔记")
 	app.Press("id:返回列表")
 	app.Press("id:文件夹")
-	app.Press("id:同步设置")
+	app.Press("id:设置")
 	app.Press("id:WebDAV")
 	app.Screenshot("settings")
 }

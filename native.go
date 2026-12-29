@@ -42,9 +42,11 @@ func (a *app) initNative() {
 		for _, link := range links {
 			switch link {
 			case "allnotes://search":
+				a.restoreWindow()
 				a.filter("")
 				a.focusSearch()
 			case "allnotes://reminders":
+				a.restoreWindow()
 				a.showReminders()
 			default:
 				if id, ok := strings.CutPrefix(link, "allnotes://note/"); ok && a.spotlight.Get() {
@@ -84,9 +86,16 @@ func (a *app) initNative() {
 	}
 }
 
+func (a *app) restoreWindow() {
+	if a.cx.Env().Desktop() {
+		a.cx.OrderFront()
+	}
+}
+
 func (a *app) openResult(key string) {
 	for _, note := range a.library.Notes {
 		if !note.Deleted && systemID(note.ID) == key {
+			a.restoreWindow()
 			a.reading.Set(false)
 			a.folder.Set("")
 			a.query.Set("")

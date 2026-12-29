@@ -350,7 +350,7 @@ func (a *app) settings(cx *c.Scope, t theme) c.Node {
 				options = append(options, chip(name, interval.Get() == m, func() { interval.Set(m) }))
 			}
 			return c.HStack(c.Style{Wrap: c.Wrap, Gap: 8}, options...)
-		}), hint("自动：停止编辑 3 秒后同步，并每 5 分钟检查更新。定时任务仅在应用运行且系统允许时执行。"),
+		}), hint("自动：停止编辑 3 秒后同步，并每 5 分钟检查云端笔记。定时任务仅在应用运行且系统允许时执行。"),
 			hint("同步会上传整个笔记库，包括图片、示例和最近删除的内容。文件未端到端加密，请使用私人目录。"))
 		return c.VStack(c.Style{Gap: 14}, nodes...)
 	})
@@ -359,13 +359,12 @@ func (a *app) settings(cx *c.Scope, t theme) c.Node {
 	if a.cfg.enabled() {
 		actions = append(actions, chip("同步已保存的配置", false, a.startSync))
 	}
-	return c.Scroll{Style: c.Style{FlexGrow: 1}, Children: []c.Node{c.VStack(c.Style{MaxWidth: c.Pt(694), Width: c.Pct(100), AlignSelf: c.AlignCenter, Gap: 19, Padding: c.All(24)},
-		c.HStack(rowStyle(48, 6), tool("返回", l.ChevronLeft, t.accent, func() { a.screen.Set("list") }), label("存储与同步", 23, t.ink, true)),
+	return c.Scroll{Style: c.Style{FlexGrow: 1}, Children: []c.Node{c.VStack(c.Style{MaxWidth: c.Pt(694), Width: c.Pct(100), AlignSelf: c.AlignCenter, Gap: 14, Padding: c.All(24)},
+		c.HStack(rowStyle(48, 6), tool("返回", l.ChevronLeft, t.accent, func() { a.screen.Set("list") }), label("设置", 23, t.ink, true), c.Spacer(), minimizeButton(cx, t)),
+		a.updates.view(t, chip, hint),
+		a.startupSettings(cx, t),
+		divider(t), label("存储与同步", 17, t.ink, true),
 		c.Text{ContentFunc: a.status.Get, Style: c.Style{FontSize: 15, Color: t.muted}}, choices, details, c.HStack(c.Style{Wrap: c.Wrap, Gap: 10}, actions...),
 		a.spotlightSettings(t), divider(t), label("本机笔记库", 15, t.ink, true), hint(a.dir),
-		divider(t), label("关于 AllNotes", 15, t.ink, true),
-		c.HStack(c.Style{Wrap: c.Wrap, Gap: 10},
-			chip("下载与安装", false, func() { cx.OpenURL("https://2sb.org/allnotes/#download", nil) }),
-			chip("Buy Me a Coffee", false, func() { cx.OpenURL("https://buymeacoffee.com/logdns", nil) })),
-		hint("以上链接将在浏览器中打开。支持开发完全自愿，不影响任何功能。"))}}
+		chip("MIT 开源许可", false, func() { a.alert(license) }))}}
 }

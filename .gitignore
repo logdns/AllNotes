@@ -18,6 +18,7 @@ sync.json
 device.json
 spotlight.json
 reminders.json
+startup.json
 allnotes-*.json
 /coverage.out
 /coverage.html
