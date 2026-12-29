@@ -1,0 +1,75 @@
+package main
+
+import (
+	"testing"
+	"time"
+
+	"allnotes/internal/book"
+	c "github.com/nsgo-dev/nsgo/core"
+	"github.com/nsgo-dev/nsgo/nsgotest"
+)
+
+func TestMain(m *testing.M) { nsgotest.Main(m) }
+
+func TestWorkspace(t *testing.T) {
+	dir := t.TempDir()
+	app := nsgotest.Start(t, func(cx *c.Scope) c.Node { return openApp(cx, dir) }, nsgotest.Size(1260, 800), nsgotest.WallTime(time.Now()))
+	app.Advance(time.Second)
+	app.Screenshot("desktop")
+	app.Press("id:新建备忘录")
+	app.Type("id:title", "离线记录")
+	app.Press("id:置顶")
+	s, _, err := book.Open(dir, seed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := s.Notes[len(s.Notes)-1]
+	if n.Title != "离线记录" || !n.Pinned {
+		t.Fatalf("本地保存失败：%q", n.Title)
+	}
+	app.Press("id:移到最近删除")
+	app.Press("id:最近删除")
+	app.Press("id:恢复备忘录")
+	app.Type("id:search", "离线记录")
+	if app.Find("id:离线记录") == nil {
+		t.Fatal("未找到恢复的备忘录")
+	}
+}
+func TestDesktopViews(t *testing.T) {
+	dir := t.TempDir()
+	app := nsgotest.Start(t, func(cx *c.Scope) c.Node { return openApp(cx, dir) },
+		nsgotest.Size(1260, 800), nsgotest.PendingAlerts())
+	app.Press("id:阅读模式")
+	app.Screenshot("reading")
+	app.Press("id:退出阅读")
+	app.Press("id:切换外观")
+	app.Answer(2)
+	app.Advance(time.Second)
+	app.Screenshot("dark")
+	app.Press("id:切换外观")
+	app.Answer(0)
+	app.Type("id:search", "工作")
+	app.Press("id:本周工作清单")
+	app.Screenshot("search")
+	app.Press("id:同步设置")
+	app.Find("id:下载与安装")
+	app.Find("id:Buy Me a Coffee")
+}
+
+func TestCompact(t *testing.T) {
+	dir := t.TempDir()
+	app := nsgotest.Start(t, func(cx *c.Scope) c.Node { return openApp(cx, dir) }, nsgotest.Size(390, 844), nsgotest.WallTime(time.Now()))
+	app.Screenshot("list")
+	app.Press("id:京都秋日旅行计划")
+	app.Advance(time.Second)
+	app.Screenshot("note")
+	app.Press("id:添加提醒")
+	app.Press("id:明早 9 点")
+	app.Screenshot("reminder")
+	app.Press("id:返回笔记")
+	app.Press("id:返回列表")
+	app.Press("id:文件夹")
+	app.Press("id:同步设置")
+	app.Press("id:WebDAV")
+	app.Screenshot("settings")
+}

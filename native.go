@@ -1,0 +1,235 @@
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"allnotes/internal/book"
+	c "github.com/nsgo-dev/nsgo/core"
+	l "github.com/nsgo-dev/nsgo/icons/lucide"
+)
+
+// Integrations are device-local. Receiving a remote snapshot must never
+// grant a permission, turn on indexing, or create a notification.
+type nativeState struct {
+	reminders        map[string]time.Time
+	scheduling       bool
+	spotlight        *c.Signal[bool]
+	indexStatus      *c.Signal[string]
+	indexed          map[string]string
+	indexing, queued bool
+	stopIndex        func() bool
+}
+
+func systemID(id string) string {
+	// Some old IDs are the note title. Never send those to notification logs.
+	sum := sha256.Sum256([]byte(id))
+	return fmt.Sprintf("an-%x", sum[:14])
+}
+
+func (a *app) initNative() {
+	cx := a.cx
+	a.reminders = make(map[string]time.Time)
+	a.spotlight = c.NewSignal(cx, false)
+	a.indexStatus = c.NewSignal(cx, "")
+	cx.OnNotificationPress(func(key string) { a.openResult(key) })
+	cx.OnOpenLinks(func(links []string) {
+		for _, link := range links {
+			switch link {
+			case "allnotes://search":
+				a.filter("")
+				a.focusSearch()
+			case "allnotes://reminders":
+				a.showReminders()
+			default:
+				if id, ok := strings.CutPrefix(link, "allnotes://note/"); ok && a.spotlight.Get() {
+					a.openResult(id)
+				}
+			}
+		}
+	})
+	var saved map[string]time.Time
+	data, err := os.ReadFile(filepath.Join(a.dir, "reminders.json"))
+	if err == nil {
+		err = json.Unmarshal(data, &saved)
+	}
+	if err != nil && !os.IsNotExist(err) {
+		a.reminders = nil
+		cx.Post(func() {
+			a.alert("无法读取提醒，原文件已保留。请修复 reminders.json 后重新打开。")
+		})
+	} else if saved != nil {
+		a.reminders = saved
+		a.pruneReminders()
+		if len(a.reminders) > 0 {
+			cx.Post(a.rearm)
+		}
+	}
+	if !cx.Env().CanIndexItems() {
+		return
+	}
+	// The marker is local consent, not a flag in a synced document.
+	b, _ := os.ReadFile(filepath.Join(a.dir, "spotlight.json"))
+	if strings.TrimSpace(string(b)) == "true" {
+		a.spotlight.Set(true)
+		a.updateIndex()
+	} else if len(b) > 0 {
+		// An interrupted purge is retried on launch.
+		a.updateIndex()
+	}
+}
+
+func (a *app) openResult(key string) {
+	for _, note := range a.library.Notes {
+		if !note.Deleted && systemID(note.ID) == key {
+			a.reading.Set(false)
+			a.folder.Set("")
+			a.query.Set("")
+			a.selected.Set(note.ID)
+			a.screen.Set("editor")
+			return
+		}
+	}
+}
+
+func (a *app) focusSearch() {
+	a.screen.Set("list")
+	a.reading.Set(false)
+	a.cx.Post(func() {
+		if a.screen.Get() == "list" {
+			a.search.Focus()
+		}
+	})
+}
+func (a *app) showReminders() {
+	if a.dir == "" {
+		return
+	}
+	a.reading.Set(false)
+	a.filter("@reminders")
+}
+func (a *app) noteTitle(n book.Note, t theme) c.Node {
+	name := label(n.Name(), 16, t.ink, true)
+	if _, ok := a.reminders[n.ID]; !ok {
+		return name
+	}
+	name.Style.FlexGrow = 1
+	return c.HStack(c.Style{Gap: 6}, icon(l.Bell, 14, t.accent), name)
+}
+
+func (a *app) refreshNative() {
+	a.pruneReminders()
+	if a.spotlight == nil || !a.spotlight.Get() {
+		return
+	}
+	if a.stopIndex != nil {
+		a.stopIndex()
+	}
+	a.cx.Post(func() {
+		if a.stopIndex != nil {
+			a.stopIndex()
+		}
+		if a.spotlight.Get() {
+			a.stopIndex = a.cx.AfterFunc(600*time.Millisecond, a.updateIndex)
+		}
+	})
+}
+
+func (a *app) spotlightSettings(t theme) c.Node {
+	if !a.cx.Env().CanIndexItems() {
+		return nil
+	}
+	return c.Dynamic(func(*c.Scope) c.Node {
+		name := "开启 Spotlight 标题搜索"
+		if a.spotlight.Get() {
+			name = "关闭并清除 Spotlight 索引"
+		}
+		return c.VStack(c.Style{Gap: 8}, divider(t), label("系统搜索", 17, t.ink, true),
+			c.Text{Content: "仅索引未删除的标题，不含正文。标题可能出现在系统建议和搜索结果中，演示模式不会隐藏系统结果。此选项即时生效。", Style: c.Style{FontSize: 14, LineHeight: 22, Color: t.muted}},
+			btn(name, func() { a.setIndex(!a.spotlight.Get()) }, rowStyle(44, 8), icon(l.Search, 17, t.accent), label(name, 15, t.ink, true)),
+			c.Text{ContentFunc: a.indexStatus.Get, Style: c.Style{FontSize: 13, Color: t.muted}})
+	})
+}
+
+func (a *app) setIndex(enabled bool) {
+	if err := book.Save(filepath.Join(a.dir, "spotlight.json"), enabled); err != nil {
+		a.alert("无法保存系统搜索设置")
+		return
+	}
+	a.spotlight.Set(enabled)
+	if a.stopIndex != nil {
+		a.stopIndex()
+	}
+	a.updateIndex()
+}
+
+// Core Spotlight may block waiting for its daemon. Serialize work and only
+// pass immutable title copies to the worker, never the library or UI signals.
+func (a *app) updateIndex() {
+	if a.indexing {
+		a.queued = true
+		return
+	}
+	enabled := a.spotlight.GetUntracked()
+	titles := map[string]string{}
+	if enabled {
+		for _, n := range a.library.Notes {
+			title := strings.TrimSpace(n.Title)
+			if !n.Deleted && title != "" && !strings.ContainsRune(title, 0) {
+				titles[systemID(n.ID)] = title
+			}
+		}
+	}
+	var remove []string
+	for id := range a.indexed {
+		if _, ok := titles[id]; !ok {
+			remove = append(remove, id)
+		}
+	}
+	var changes []c.SearchItem
+	for id, title := range titles {
+		if title != a.indexed[id] {
+			changes = append(changes, c.SearchItem{ID: id, Title: title, Link: "allnotes://note/" + id})
+		}
+	}
+	reset := !enabled || a.indexed == nil
+	if !reset && len(remove)+len(changes) == 0 {
+		return
+	}
+	a.indexing = true
+	a.indexStatus.Set("正在更新系统索引…")
+	go func() {
+		var err error
+		if reset {
+			err = c.RemoveAllIndexedItems()
+		} else if len(remove) > 0 {
+			err = c.RemoveIndexedItems(remove...)
+		}
+		if err == nil && len(changes) > 0 {
+			err = c.IndexItems(changes...)
+		}
+		a.cx.Post(func() {
+			a.indexing = false
+			if err != nil {
+				a.indexed = nil
+				a.indexStatus.Set("系统索引更新失败，可能残留旧标题。请重启应用重试。")
+			} else {
+				a.indexed = titles
+				a.indexStatus.Set(fmt.Sprintf("已索引 %d 个标题", len(titles)))
+				if !enabled && !a.spotlight.Get() {
+					a.indexStatus.Set("已清除系统索引")
+					os.Remove(filepath.Join(a.dir, "spotlight.json"))
+				}
+			}
+			if a.queued {
+				a.queued = false
+				a.updateIndex()
+			}
+		})
+	}()
+}

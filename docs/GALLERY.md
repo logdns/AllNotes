@@ -1,0 +1,30 @@
+# AllNotes 真实界面
+
+使用演示数据与临时库。桌面截图来自 macOS 原生测试；手机截图来自 iOS 27 与 Android 15 模拟器，展示的是与本版共用的编辑、提醒和设置界面，不是物理设备验收记录。点击图片可查看细节。
+
+## 三栏工作区
+
+![三栏工作区](screenshots/desktop.png)
+
+## 跟随夜色的编辑器
+
+![跟随夜色的编辑器](screenshots/dark.png)
+
+## 隐藏侧栏阅读
+
+![隐藏侧栏阅读](screenshots/reading.png)
+
+## 检索工作清单
+
+![检索工作清单](screenshots/search.png)
+
+## iPhone 与 Android
+
+| 界面 | iOS | Android |
+| --- | --- | --- |
+| 备忘录列表 | ![iOS 备忘录列表](screenshots/list.png) | ![Android 备忘录列表](screenshots/android-list.png) |
+| 图文编辑 | ![iOS 图文编辑](screenshots/note.png) | ![Android 图文编辑](screenshots/android-note.png) |
+| 设置提醒 | ![iOS 设置提醒](screenshots/reminder.png) | ![Android 设置提醒](screenshots/android-reminder.png) |
+| WebDAV 设置 | ![iOS WebDAV 设置](screenshots/settings.png) | ![Android WebDAV 设置](screenshots/android-settings.png) |
+
+[下载与安装](PACKAGES.md) · [返回首页](../README.md)

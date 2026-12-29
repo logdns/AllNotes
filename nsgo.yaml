@@ -1,0 +1,20 @@
+name: AllNotes
+id: app.allnotes.notes
+version: 0.2.1
+shortcuts:
+  - id: search
+    title: 搜索备忘录
+    link: allnotes://search
+  - id: reminders
+    title: 查看提醒
+    link: allnotes://reminders
+dev:
+  target: native
+build:
+  output: dist
+  targets: [macos, windows, linux, ios, android]
+icon:
+  apple: brand/AllNotes.icon
+  png: brand/AllNotes.png
+android:
+  permissions: [INTERNET, POST_NOTIFICATIONS]

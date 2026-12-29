@@ -1,0 +1,35 @@
+# 原生提醒与搜索 · v0.2.1
+
+## 用户能做什么
+
+在编辑器点铃铛，选择日期与时间后保存。每条笔记在本机最多一条一次性提醒，允许改期和取消。首次保存才申请通知权限；拒绝后不伪造“设置成功”。同一设备上的系统通知只显示「AllNotes / 有一条备忘录提醒，请打开查看。」点击后定位对应的未删除笔记。通知不是 Apple 提醒事项、Windows To Do 或日历事件。
+
+应用内搜索使用平台输入框、搜索辅助角色和键盘搜索键。支持中文、多关键词交集、全半角、大小写、标题/正文/文件夹和标签。例如搜索「旅行 胶卷」同时命中文件夹和正文。默认不把笔记交给系统搜索。应用快捷操作只提供搜索和查看提醒两个固定入口，不列出最近笔记。
+
+## 平台决策与官方依据
+
+| 系统 | 计划通知 | 系统搜索及入口 | 尚需验收 |
+|---|---|---|---|
+| macOS | [UNUserNotificationCenter](https://developer.apple.com/documentation/usernotifications/scheduling-a-notification-locally-from-your-app)；必须是应用包，系统可在退出后投递 | Dock 快捷操作；可选 [Core Spotlight](https://developer.apple.com/documentation/corespotlight) 标题索引 | 实际通知权限、点击冷启动、正式签名后索引 |
+| iOS / iPadOS | 同上；专注模式和通知设置可能影响展示 | 主屏幕长按快捷操作；支持时显示 Spotlight 开关。平板按窗口宽度切布局 | 物理设备锁屏、冷启动、时区切换和商店签名 |
+| Windows | [ScheduledToastNotification](https://learn.microsoft.com/en-us/uwp/api/windows.ui.notifications.scheduledtoastnotification)，依赖应用标识和通知设置 | [Jump List](https://learn.microsoft.com/en-us/windows/win32/shell/taskbar-extensions) 启动应用内搜索；未注册 [Windows Search](https://learn.microsoft.com/en-us/windows/win32/search/windows-search) 内容提供程序 | 用安装包安装后测试账户、退出投递、任务栏入口 |
+| Android | [AlarmManager](https://developer.android.com/develop/background-work/services/alarms/schedule) 非精确模式，Android 13+ 请求 POST_NOTIFICATIONS。未申请精确闹钟权限；强制停止或省电可能推迟投递 | [App Shortcuts](https://developer.android.com/develop/ui/views/launch/shortcuts)；未接 [AppSearch](https://developer.android.com/develop/ui/views/search/appsearch)，它是设备内结构化检索，不应等同所有启动器的全局搜索 | 真机重启、强制停止、OEM 电池管理、权限拒绝 |
+| Linux | [freedesktop.Notifications](https://specifications.freedesktop.org/notification-spec/latest/) 通过 D-Bus 发送，调度在应用内；退出时不投递 | [.desktop Actions](https://specifications.freedesktop.org/desktop-entry/latest/extra-actions.html)；未注册 [GNOME SearchProvider2](https://developer.gnome.org/documentation/tutorials/search-provider.html) 或 KDE 插件 | GNOME / KDE、发行包安装、通知服务不可用 |
+
+系统机制依据上述文档及 NSGo 0.8.0 的 [notifications](https://nsgo.dev/docs/notifications.md)、[services](https://nsgo.dev/docs/services.md) 与平台后端核对。**机制支持不代表已在该平台真机验证。**
+
+## 实现与隐私边界
+
+- 计划记录仅存本机，使用独立的 reminders.json。日期选择器的 UTC 字段代表日历上的数字，转换为设备本地时间，拒绝已过去或夏令时跳过的时刻。保存为带偏移的时间点；在其他时区打开显示对应本地时间。夏令时回拨的重复时刻沿用 Go 的默认选择。以后可加显式偏移选择。
+- 启动时不主动申请权限，已有权限才重排未来提醒；过期提醒保留在「已到期」，不补发。系统接受请求不等于保证送达，尤其是超出系统限额、被静音或撤销权限时。被删除的笔记撤销计划，恢复笔记不恢复提醒。
+- NSGo 的系统通知和静态快捷操作分别经 OnNotificationPress / OnOpenLinks 分派。仅处理已知动作与匹配当前库的标识；不解析任意路径、不联网。旧版示例笔记 ID 可能包含标题，系统侧改用不含明文的固定长度标识。
+- Spotlight 开关单独即时保存。初次启用重建，更新使用 600 ms 防抖和串行后台任务；移除已删除笔记和空标题，关闭后清除本应用的系统索引。清理失败会显示状态并保留重试标记。关闭不会清空系统自己保存的截屏或历史。
+- Spotlight 可能让标题出现在系统建议中。开启演示不会清空既有系统结果，但在演示中拒绝打开真实笔记，不调度示例提醒。敏感演示前关闭 Spotlight 并确认清除结果。
+- 没有用导出明文文件到用户文档目录的方式模拟 Windows / Linux 搜索。后续若需要系统内容索引，应由用户分别授权，可清除、有生命周期测试，并处理多用户和卸载残留。
+
+## 验收路径
+
+1. 用新临时库和拒绝权限分别运行；确认未主动弹窗、拒绝不写入计划。再授权，创建、改期、退出、等通知、点击返回、删除、恢复。Linux 分开记录运行中与退出后结果。
+2. 搜索中文、组合字符、全角英文、跨字段词，确认最近删除与演示库不混入。检查桌面右键与手机长按的两条快捷操作。
+3. Apple 测试库明确开启索引，核对标题、重命名、删除、冷启动、关闭清除。测试结束删除测试索引。不要使用真实笔记截图。
+4. 自动化覆盖见 native_test.go 和 main_test.go。前者使用测试替身，不写入真实 Spotlight 或请求真实通知授权；后者在 macOS、iOS 模拟器和 Android 模拟器验证 UI。
