@@ -173,7 +173,11 @@ func (a *app) document(cx *c.Scope, t theme, n book.Note) c.Node {
 			return a.tr("隐私演示 · 修改不会保存")
 		}
 		if due, ok := a.reminders[note.ID]; ok {
-			return a.tr("本机提醒 · ") + a.dateTime(due)
+			prefix := a.tr("本机提醒 · ")
+			if due.Repeat != "" {
+				prefix = a.repeatTitle(due.Repeat) + " · "
+			}
+			return prefix + a.dateTime(due.next(a.cx.WallTime().Local()))
 		}
 		return fmt.Sprintf(a.tr("%s    %d 字"), a.dateTime(note.Edited), utf8.RuneCountInString(note.Title+note.Text))
 	}, Style: c.Style{FontSize: 13, Color: t.muted, AlignSelf: c.AlignCenter, Margin: c.Edges{Top: 17, Bottom: 10}}}

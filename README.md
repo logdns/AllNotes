@@ -8,17 +8,17 @@
 
 ![macOS 三栏、图文笔记和清单](docs/screenshots/desktop.png)
 
-## 下载 v0.6.0
+## 下载 v0.7.0
 
 | 平台 | 下载 | 说明 |
 | --- | --- | --- |
-| Windows x64 | [安装版](https://github.com/logdns/AllNotes/releases/download/v0.6.0/allnotes-0.6.0-windows-x64-setup.exe) · [免安装 ZIP](https://github.com/logdns/AllNotes/releases/download/v0.6.0/allnotes-0.6.0-windows-x64-portable.zip) | 项目自签名，解压后运行 AllNotes.exe |
-| macOS Apple Silicon | [DMG](https://github.com/logdns/AllNotes/releases/download/v0.6.0/allnotes-0.6.0-macos-arm64.dmg) | 临时签名，未公证。[首次打不开？](docs/PACKAGES.md#macos) |
-| Linux x64 | [AppImage](https://github.com/logdns/AllNotes/releases/download/v0.6.0/allnotes-0.6.0-linux-x64.AppImage) · [DEB](https://github.com/logdns/AllNotes/releases/download/v0.6.0/allnotes-0.6.0-linux-x64.deb) · [Arch](https://github.com/logdns/AllNotes/releases/download/v0.6.0/allnotes-0.6.0-linux-x64.pkg.tar.gz) | 按发行版选择 |
-| Android ARM64 | [APK](https://github.com/logdns/AllNotes/releases/download/v0.6.0/allnotes-0.6.0-android-arm64.apk) | 沿用 v0.2.1 项目签名 |
-| iOS Simulator | [ZIP](https://github.com/logdns/AllNotes/releases/download/v0.6.0/allnotes-0.6.0-ios-simulator.zip) | 仅 Xcode 模拟器，不是 iPhone 真机 IPA |
+| Windows x64 | [安装版](https://github.com/logdns/AllNotes/releases/download/v0.7.0/allnotes-0.7.0-windows-x64-setup.exe) · [免安装 ZIP](https://github.com/logdns/AllNotes/releases/download/v0.7.0/allnotes-0.7.0-windows-x64-portable.zip) | 项目自签名，解压后运行 AllNotes.exe |
+| macOS Apple Silicon | [DMG](https://github.com/logdns/AllNotes/releases/download/v0.7.0/allnotes-0.7.0-macos-arm64.dmg) | 临时签名，未公证。[首次打不开？](docs/PACKAGES.md#macos) |
+| Linux x64 | [AppImage](https://github.com/logdns/AllNotes/releases/download/v0.7.0/allnotes-0.7.0-linux-x64.AppImage) · [DEB](https://github.com/logdns/AllNotes/releases/download/v0.7.0/allnotes-0.7.0-linux-x64.deb) · [Arch](https://github.com/logdns/AllNotes/releases/download/v0.7.0/allnotes-0.7.0-linux-x64.pkg.tar.gz) | 按发行版选择 |
+| Android ARM64 | [APK](https://github.com/logdns/AllNotes/releases/download/v0.7.0/allnotes-0.7.0-android-arm64.apk) | 沿用 v0.2.1 项目签名 |
+| iOS Simulator | [ZIP](https://github.com/logdns/AllNotes/releases/download/v0.7.0/allnotes-0.7.0-ios-simulator.zip) | 仅 Xcode 模拟器，不是 iPhone 真机 IPA |
 
-[SHA-256 清单](https://github.com/logdns/AllNotes/releases/download/v0.6.0/SHA256SUMS) · [安装、校验及回退](docs/PACKAGES.md)。升级前退出并备份。Windows 与 Linux 使用 GitHub Actions 托管桌面进行原生 UI 回归，手机使用模拟器；不代表实体设备验收。
+[SHA-256 清单](https://github.com/logdns/AllNotes/releases/download/v0.7.0/SHA256SUMS) · [安装、校验及回退](docs/PACKAGES.md)。升级前退出并备份。Windows 与 Linux 使用 GitHub Actions 托管桌面进行原生 UI 回归，手机使用模拟器；不代表实体设备验收。
 
 ## 界面语言与外观
 
@@ -35,6 +35,14 @@
 - 「最近删除」中可批量恢复或永久删除。删除会取消本机提醒，恢复不会重新设置提醒。永久删除确认后不能撤销。
 - 设置分为「通用」「存储与同步」「关于」。从侧栏底部的同步状态可直达同步配置。[查看界面](docs/GALLERY.md)
 
+## 重复提醒
+
+打开笔记，点铃铛 → **重复**。默认只提醒一次，也可选每天、工作日（周一至周五）、周末、每周或每月。保存前会显示下次提醒时间。
+
+- **每周**：可同时勾选周一、周三、周五等多个星期，按同一时间提醒。
+- **每月**：选 1–31 日或最后一天。选 31 日会跳过二月和四月；选最后一天，二月会在 28 或 29 日提醒。系统预排未来 6 次，请定期打开应用续排。
+- 每条笔记在当前设备保留一条规则，不随笔记同步。再次点铃铛可修改或取消整组提醒。通知隐藏笔记标题和正文。[平台限制与示例](docs/NATIVE.md)
+
 ## 更新与启动
 
 - **检查更新**：从 v0.6.0 起，打开「设置 → 通用 → 检查更新」。发现新版后，桌面端点「更新并重启」即可自动下载、验证并安装，无需另存文件。Android 点「安装更新」后按系统提示确认。只读目录、系统托管版本和 iOS 等限制见[安装指南](docs/PACKAGES.md)。v0.5.0 及更早版本仍需手动安装一次。
@@ -48,7 +56,7 @@
 ## 笔记与同步
 
 - 图文编辑、清单、表格、文件拖放、阅读模式、置顶、最近删除与 Markdown 导出。快捷键：⌘ / Ctrl + N 新建，+ K 搜索，+ 逗号打开设置。
-- 搜索匹配标题、正文和文件夹；Apple 设备可选择启用 Spotlight 标题索引。铃铛添加本机一次性提醒，Linux 需保持应用运行。[原生能力与限制](docs/NATIVE.md)
+- 搜索匹配标题、正文和文件夹；Apple 设备可选择启用 Spotlight 标题索引。点铃铛可为当前笔记添加本机提醒，Linux 需保持应用运行。[原生能力与限制](docs/NATIVE.md)
 - 可选 WebDAV、S3 或同步目录；iCloud Drive 通过目录使用，桌面端 Google Drive、Dropbox、MEGA 可使用 rclone。笔记与快照没有端到端加密，演示模式不是身份验证。[同步与恢复](docs/SYNC.md)
 
 ## 从源码运行

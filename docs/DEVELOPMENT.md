@@ -21,7 +21,7 @@ Go 1.27.5，NSGo 0.8.0 固定在 go.mod。应用级入口创建主窗口，以�
 
 - main.go、panes.go、editor.go：本地库、导航、三栏 / 双栏 / 单栏和富文本编辑。结构化 JSON 为正文源，纯文本用于检索，Markdown 用于导出。
 - internal/book、internal/syncer、sync.go：[同步协议与恢复](SYNC.md)。版本向量处理并发修改，目录与网络仅负责传输。
-- native.go、reminders.go：[提醒与搜索](NATIVE.md)。settings.go、preferences.go：分组设置与更新界面。selection.go、internal/book/batch.go：列表选择与批量操作。window.go：登录启动、关窗、托盘恢复及退出确认。
+- native.go、reminders.go、recurrence.go、reminder_page.go：[提醒与搜索](NATIVE.md)。settings.go、preferences.go：分组设置与更新界面。selection.go、internal/book/batch.go：列表选择与批量操作。window.go：登录启动、关窗、托盘恢复及退出确认。
 - updates.go、internal/update：NSGo direct 渠道，只在请求时查找 GitHub Latest 的 nsgo-update.yaml。以 nsgo.yaml 内置的 Ed25519 公钥验证清单，由平台选择安装格式，按大小和 SHA-256 验证文件。网络层逐跳限制 HTTPS 主机，检查 15 秒，下载 5 分钟，包上限 64 MiB。下载及安装前各检查一次保存、同步、设置草稿和系统任务。失败不降级到未签名的旧协议。
 
 ## 维护翻译

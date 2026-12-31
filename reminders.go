@@ -1,23 +1,22 @@
 package main
 
 import (
+	"fmt"
 	"maps"
 	"path/filepath"
 	"time"
 
 	"allnotes/internal/book"
-	"github.com/nsgo-dev/nsgo/base"
 	c "github.com/nsgo-dev/nsgo/core"
-	l "github.com/nsgo-dev/nsgo/icons/lucide"
-	"github.com/nsgo-dev/nsgo/ui"
 )
 
-func (a *app) saveReminders(next map[string]time.Time) bool {
+func (a *app) saveReminders(next map[string]reminder) bool {
 	if err := book.Save(filepath.Join(a.dir, "reminders.json"), next); err != nil {
 		a.alert(a.tr("无法保存本机提醒：") + err.Error())
 		return false
 	}
 	a.reminders = next
+	a.cx.Post(a.watchReminders)
 	a.rev.Update(func(i int) int { return i + 1 })
 	return true
 }
@@ -26,29 +25,93 @@ func (a *app) pruneReminders() {
 	if len(a.reminders) == 0 {
 		return
 	}
-	live := map[string]bool{}
-	for _, n := range a.library.Notes {
-		if !n.Deleted {
-			live[n.ID] = true
+	var next map[string]reminder
+	for id, old := range a.reminders {
+		if n, ok := a.library.Get(id); ok && !n.Deleted {
+			continue
 		}
-	}
-	var next map[string]time.Time
-	for id := range a.reminders {
-		if !live[id] {
-			if next == nil {
-				next = maps.Clone(a.reminders)
-			}
-			delete(next, id)
-			a.cx.CloseNotification(systemID(id))
+		if next == nil {
+			next = maps.Clone(a.reminders)
 		}
+		delete(next, id)
+		a.closeExcept(id, old, nil)
 	}
 	if next != nil {
 		a.saveReminders(next)
 	}
 }
 
-func (a *app) notification(id string, at time.Time) c.Notification {
-	return c.Notification{ID: systemID(id), Title: "AllNotes", Body: a.tr("有一条备忘录提醒，请打开查看。"), At: at}
+// Stable, private notification slots. Month numbers distinguish future
+// deliveries without replacing a notification that has just fired.
+func (r reminder) slots(id string) []string {
+	key := systemID(id)
+	switch r.Repeat {
+	case "", daily:
+		return []string{key}
+	case monthly:
+		var keys []string
+		for m := 1; m <= 12; m++ {
+			keys = append(keys, fmt.Sprintf("%s-m%d", key, m))
+		}
+		return keys
+	default:
+		var keys []string
+		for d := 0; d < 7; d++ {
+			if r.mask()&(1<<d) != 0 {
+				keys = append(keys, fmt.Sprintf("%s-w%d", key, d))
+			}
+		}
+		return keys
+	}
+}
+
+func (a *app) plan(id string, r reminder, now time.Time) []c.Notification {
+	at := r.next(now)
+	if !at.After(now) {
+		return nil
+	}
+	note := c.Notification{ID: systemID(id), Title: "AllNotes", Body: a.tr("有一条备忘录提醒，请打开查看。"), At: at}
+	var plan []c.Notification
+	switch r.Repeat {
+	case "":
+		return []c.Notification{note}
+	case daily:
+		note.Repeat = c.NotificationDaily
+		return []c.Notification{note}
+	case monthly:
+		for range monthWindow {
+			if at.IsZero() {
+				break
+			}
+			note.ID = fmt.Sprintf("%s-m%d", systemID(id), at.Month())
+			note.At = at
+			plan = append(plan, note)
+			at = r.next(at)
+		}
+	default:
+		note.Repeat = c.NotificationWeekly
+		for d := 0; d < 7; d++ {
+			if r.mask()&(1<<d) == 0 {
+				continue
+			}
+			note.ID = fmt.Sprintf("%s-w%d", systemID(id), d)
+			note.At = reminder{Repeat: weekly, Minute: r.Minute, Days: 1 << d}.next(now)
+			plan = append(plan, note)
+		}
+	}
+	return plan
+}
+
+func (a *app) closeExcept(id string, old reminder, keep []c.Notification) {
+	retained := map[string]bool{}
+	for _, n := range keep {
+		retained[n.ID] = true
+	}
+	for _, key := range old.slots(id) {
+		if !retained[key] {
+			a.cx.CloseNotification(key)
+		}
+	}
 }
 
 func (a *app) rearm() {
@@ -56,15 +119,65 @@ func (a *app) rearm() {
 		if p != c.NotificationsGranted || !a.cx.Env().CanScheduleNotifications() {
 			return
 		}
-		for id, at := range a.reminders {
-			if at.After(a.cx.WallTime()) {
-				_ = a.cx.ShowNotification(a.notification(id, at), nil)
+		now := a.cx.WallTime().Local()
+		for id, r := range a.reminders {
+			if n, ok := a.library.Get(id); !ok || n.Deleted {
+				continue
+			}
+			for _, note := range a.plan(id, r, now) {
+				_ = a.cx.ShowNotification(note, nil)
 			}
 		}
 	})
 }
 
-func (a *app) setReminder(id string, at time.Time) {
+// One wake-up for the whole workspace. Refresh list order after a delivery
+// and extend the monthly window without touching native daily/weekly chains.
+func (a *app) watchReminders() {
+	if a.stopReminder != nil {
+		a.stopReminder()
+		a.stopReminder = nil
+	}
+	now := a.cx.WallTime().Local()
+	var earliest time.Time
+	for _, r := range a.reminders {
+		at := r.next(now)
+		if at.After(now) && (earliest.IsZero() || at.Before(earliest)) {
+			earliest = at
+		}
+	}
+	if earliest.IsZero() {
+		return
+	}
+	a.stopReminder = a.cx.AfterFunc(min(time.Hour, earliest.Sub(now)+time.Second), func() {
+		current := a.cx.WallTime().Local()
+		if !current.Before(earliest) || current.Before(now) {
+			a.rev.Update(func(i int) int { return i + 1 })
+			a.extendMonths(now, current)
+		}
+		a.watchReminders()
+	})
+}
+func (a *app) extendMonths(before, now time.Time) {
+	for id, r := range a.reminders {
+		if r.Repeat != monthly || r.next(before).Equal(r.next(now)) {
+			continue
+		}
+		if n, ok := a.library.Get(id); !ok || n.Deleted {
+			continue
+		}
+		// Leave already scheduled notifications alone. Replacing one near
+		// its deadline could suppress delivery on some platforms.
+		previous := a.plan(id, r, before)
+		for _, n := range a.plan(id, r, now) {
+			if len(previous) == 0 || n.At.After(previous[len(previous)-1].At) || now.Before(before) {
+				_ = a.cx.ShowNotification(n, nil)
+			}
+		}
+	}
+}
+
+func (a *app) setReminder(id string, r reminder) {
 	if a.reminders == nil {
 		a.alert(a.tr("本机提醒文件不可用，请检查 reminders.json。"))
 		return
@@ -72,16 +185,17 @@ func (a *app) setReminder(id string, at time.Time) {
 	if a.scheduling || a.dir == "" {
 		return
 	}
-	active := func() bool { n, ok := a.library.Get(id); return ok && !n.Deleted }
-	if !active() || a.saveError.Get() != "" {
+	active := func() bool { n, ok := a.library.Get(id); return ok && !n.Deleted && a.saveError.GetUntracked() == "" }
+	if !active() {
 		a.alert(a.tr("请先确认备忘录已保存。"))
 		return
 	}
-	if at.IsZero() {
+	old := a.reminders[id]
+	if r == (reminder{}) {
 		next := maps.Clone(a.reminders)
 		delete(next, id)
 		if a.saveReminders(next) {
-			a.cx.CloseNotification(systemID(id))
+			a.closeExcept(id, old, nil)
 			if a.folder.Get() == "@reminders" {
 				a.filter("@reminders")
 			} else {
@@ -90,7 +204,8 @@ func (a *app) setReminder(id string, at time.Time) {
 		}
 		return
 	}
-	if !at.After(a.cx.WallTime()) {
+	now := a.cx.WallTime().Local()
+	if !r.valid() || !r.next(now).After(now) {
 		a.alert(a.tr("请选择未来的时间。"))
 		return
 	}
@@ -105,94 +220,52 @@ func (a *app) setReminder(id string, at time.Time) {
 			a.alert(a.tr("未获通知权限。请在系统设置中允许 AllNotes 发送通知。"))
 			return
 		}
-		if !active() || !at.After(a.cx.WallTime()) {
+		plan := a.plan(id, r, a.cx.WallTime().Local())
+		// One logical rule may require multiple OS requests. Keep the previous
+		// rule until all are accepted, and restore overlapping slots on failure.
+		rollback := func() {
 			a.scheduling = false
-			a.alert(a.tr("备忘录或时间已失效，请重新选择。"))
-			return
+			a.closeExcept(id, r, nil)
+			if n, ok := a.library.Get(id); ok && !n.Deleted {
+				for _, note := range a.plan(id, a.reminders[id], a.cx.WallTime().Local()) {
+					_ = a.cx.ShowNotification(note, nil)
+				}
+			}
 		}
-		err := a.cx.ShowNotification(a.notification(id, at), func(ok bool) {
-			a.scheduling = false
-			if !ok {
-				a.alert(a.tr("系统未接受此提醒，请检查通知权限或待处理提醒数量。"))
+		var submit func(int)
+		submit = func(i int) {
+			if !active() || len(plan) == 0 || i < len(plan) && !plan[i].At.After(a.cx.WallTime()) {
+				rollback()
+				a.alert(a.tr("备忘录或时间已失效，请重新选择。"))
 				return
 			}
-			if !active() {
-				a.cx.CloseNotification(systemID(id))
-				return
-			}
-			next := maps.Clone(a.reminders)
-			next[id] = at
-			if !a.saveReminders(next) {
-				a.cx.CloseNotification(systemID(id))
-				if previous := a.reminders[id]; previous.After(a.cx.WallTime()) {
-					_ = a.cx.ShowNotification(a.notification(id, previous), nil)
+			if i == len(plan) {
+				next := maps.Clone(a.reminders)
+				next[id] = r
+				if !a.saveReminders(next) {
+					rollback()
+					return
+				}
+				a.scheduling = false
+				a.closeExcept(id, old, plan)
+				if a.screen.Get() == "reminder" && a.selected.Get() == id {
+					a.screen.Set("editor")
 				}
 				return
 			}
-			if a.screen.Get() == "reminder" && a.selected.Get() == id {
-				a.screen.Set("editor")
+			err := a.cx.ShowNotification(plan[i], func(ok bool) {
+				if !ok {
+					rollback()
+					a.alert(a.tr("系统未接受此提醒，请检查通知权限或待处理提醒数量。"))
+					return
+				}
+				submit(i + 1)
+			})
+			if err != nil {
+				rollback()
+				a.alert(a.tr("系统提醒请求无效。"))
 			}
-		})
-		if err != nil {
-			a.scheduling = false
-			a.alert(a.tr("系统提醒请求无效。"))
 		}
+		submit(0)
 	})
-}
-
-// NSGo DatePicker uses UTC as a civil-date container, not a UTC instant.
-func pickerDate(t time.Time) base.DateValue {
-	return base.DateValue{Start: base.NewDate(t.Year(), t.Month(), t.Day(), base.TimeOfDay{Hour: t.Hour(), Minute: t.Minute()})}
-}
-func localTime(d base.DateValue, loc *time.Location) (time.Time, bool) {
-	x := d.Start
-	t := time.Date(x.Year(), x.Month(), x.Day(), x.Hour(), x.Minute(), 0, 0, loc)
-	return t, d.IsSet() && pickerDate(t).Start.Equal(x)
-}
-
-func (a *app) reminderPage(cx *c.Scope, t theme) c.Node {
-	id := a.selected.GetUntracked()
-	n, ok := a.library.Get(id)
-	if !ok || n.Deleted {
-		return tool(a.tr("返回"), l.ChevronLeft, t.accent, func() { a.screen.Set("list") })
-	}
-	now := func() time.Time { return cx.WallTime().Local() }
-	old := a.reminders[id]
-	initial := old.Local()
-	if old.IsZero() || !old.After(now()) {
-		initial = now().Add(30 * time.Minute)
-	}
-	value := c.NewSignal(cx, pickerDate(initial))
-	preset := func(labelText string, next func(time.Time) time.Time) c.Node {
-		return btn(labelText, func() { value.Set(pickerDate(next(now()))) }, c.Style{Background: t.soft, CornerRadius: 10, Padding: c.Symmetric(12, 14)}, label(labelText, 15, t.ink, false))
-	}
-	save := func() {
-		at, valid := localTime(value.Get(), time.Local)
-		if !valid {
-			a.alert(a.tr("该本地时间不存在，请重新选择。"))
-			return
-		}
-		a.setReminder(id, at)
-	}
-	message := a.tr("仅此设备提醒一次，通知不显示笔记标题和正文。以设备当前时区设置。")
-	if cx.Env().OS() == c.OSLinux {
-		message += a.tr(" Linux 需要应用保持运行。")
-	}
-	if cx.Env().OS() == c.OSAndroid {
-		message += a.tr(" Android 省电策略可能延迟通知。")
-	}
-	kids := []c.Node{
-		c.HStack(rowStyle(48, 6), tool(a.tr("返回笔记"), l.ChevronLeft, t.accent, func() { a.screen.Set("editor") }), label(a.tr("本机提醒"), 23, t.ink, true)),
-		label(a.displayName(n), 18, t.ink, true),
-		c.HStack(c.Style{Gap: 9, Wrap: c.Wrap}, preset(a.tr("10 分钟后"), func(d time.Time) time.Time { return d.Add(10 * time.Minute) }), preset(a.tr("1 小时后"), func(d time.Time) time.Time { return d.Add(time.Hour) }), preset(a.tr("明早 9 点"), func(d time.Time) time.Time {
-			return time.Date(d.Year(), d.Month(), d.Day()+1, 9, 0, 0, 0, d.Location())
-		})),
-		ui.DatePicker{Label: a.tr("提醒日期与时间"), TimeLabel: a.tr("时间"), TimePrecision: base.TimeMinute, Value: value.Get, OnChange: value.Set, Style: c.Style{Width: c.Pct(100), Height: c.Pt(46)}},
-		c.Text{Content: message, Style: c.Style{FontSize: 14, Color: t.muted, LineHeight: 22}},
-		btn(a.tr("保存提醒"), save, c.Style{Height: c.Pt(46), Gap: 8, Background: t.chosen, CornerRadius: 10, JustifyContent: c.JustifyCenter}, icon(l.Bell, 18, t.ink), label(a.tr("保存提醒"), 16, t.ink, true)),
-	}
-	if !old.IsZero() {
-		kids = append(kids, label(a.tr("原提醒：")+a.dateTime(old), 14, t.muted, false), btn(a.tr("取消提醒"), func() { a.setReminder(id, time.Time{}) }, rowStyle(44, 8), icon(l.BellOff, 17, c.ColorDanger), label(a.tr("取消提醒"), 15, c.ColorDanger, false)))
-	}
-	return c.Scroll{Style: c.Style{FlexGrow: 1}, Children: []c.Node{c.VStack(c.Style{Width: c.Pct(100), MaxWidth: c.Pt(520), AlignSelf: c.AlignCenter, Padding: c.All(24), Gap: 18}, kids...)}}
 }

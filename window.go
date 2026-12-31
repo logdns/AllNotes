@@ -129,8 +129,8 @@ func (a *app) confirmQuit(q *desktop.QuitRequest) {
 	if q.Forced() {
 		return
 	}
-	if a.installingUpdate() {
-		q.Cancel() // Let the native installer finish before requesting restart.
+	if a.installingUpdate() || a.scheduling {
+		q.Cancel() // Do not interrupt an install or a partially scheduled series.
 		return
 	}
 	var message string

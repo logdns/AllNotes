@@ -327,9 +327,10 @@ func (a *app) visible() []book.Note {
 			result = append(result, n)
 		}
 	}
+	now := a.cx.WallTime().Local()
 	slices.SortStableFunc(result, func(x, y book.Note) int {
 		if filter == "@reminders" {
-			return a.reminders[x.ID].Compare(a.reminders[y.ID])
+			return a.reminders[x.ID].next(now).Compare(a.reminders[y.ID].next(now))
 		}
 		if x.Pinned != y.Pinned {
 			if x.Pinned {

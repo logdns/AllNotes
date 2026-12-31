@@ -47,7 +47,7 @@ func TestTranslationsCoverUI(t *testing.T) {
 		t.Skip("checks source files")
 	}
 	literal := regexp.MustCompile(`(?:\.tr\(|\btr\(\w+(?:\.cx)?, |updateMessage\{key: |\.status\.Set\(|\.indexStatus\.Set\(|\badd\()("(?:[^"\\]|\\.)*")`)
-	for _, file := range []string{"editor.go", "language.go", "main.go", "native.go", "panes.go", "preferences.go", "reminders.go", "selection.go", "settings.go", "sync.go", "updates.go", "window.go"} {
+	for _, file := range []string{"editor.go", "language.go", "main.go", "native.go", "panes.go", "preferences.go", "reminders.go", "reminder_page.go", "selection.go", "settings.go", "sync.go", "updates.go", "window.go"} {
 		data, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)

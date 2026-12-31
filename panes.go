@@ -208,10 +208,11 @@ func (a *app) list(t theme, mobile bool) c.Node {
 			day, stamp := a.when(now, n.Edited)
 			if a.folder.Get() == "@reminders" {
 				day = a.tr("待提醒")
-				if !a.reminders[n.ID].After(now) {
+				at := a.reminders[n.ID].next(now)
+				if !at.After(now) {
 					day = a.tr("已到期")
 				}
-				stamp = a.reminders[n.ID].Local().Format(languages[languageIndex(a.cx.Env().Locale())].short + " 15:04")
+				stamp = at.Local().Format(languages[languageIndex(a.cx.Env().Locale())].short + " 15:04")
 			} else if n.Pinned && !n.Deleted {
 				day = a.tr("已置顶")
 			}

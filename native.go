@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -18,7 +19,8 @@ import (
 // Integrations are device-local. Receiving a remote snapshot must never
 // grant a permission, turn on indexing, or create a notification.
 type nativeState struct {
-	reminders        map[string]time.Time
+	reminders        map[string]reminder
+	stopReminder     func() bool
 	scheduling       bool
 	spotlight        *c.Signal[bool]
 	indexStatus      *c.Signal[string]
@@ -36,7 +38,7 @@ func systemID(id string) string {
 
 func (a *app) initNative() {
 	cx := a.cx
-	a.reminders = make(map[string]time.Time)
+	a.reminders = make(map[string]reminder)
 	a.spotlight = c.NewSignal(cx, false)
 	a.indexStatus = c.NewSignal(cx, "")
 	a.indexCount = c.NewSignal(cx, 0)
@@ -58,10 +60,13 @@ func (a *app) initNative() {
 			}
 		}
 	})
-	var saved map[string]time.Time
+	var saved map[string]reminder
 	data, err := os.ReadFile(filepath.Join(a.dir, "reminders.json"))
 	if err == nil {
 		err = json.Unmarshal(data, &saved)
+		if err == nil && saved == nil {
+			err = os.ErrInvalid
+		}
 	}
 	if err != nil && !os.IsNotExist(err) {
 		a.reminders = nil
@@ -72,6 +77,7 @@ func (a *app) initNative() {
 		a.reminders = saved
 		a.pruneReminders()
 		if len(a.reminders) > 0 {
+			a.watchReminders()
 			cx.Post(a.rearm)
 		}
 	}
@@ -99,7 +105,8 @@ func (a *app) restoreWindow() {
 
 func (a *app) openResult(key string) {
 	for _, note := range a.library.Notes {
-		if !note.Deleted && systemID(note.ID) == key {
+		r, hasReminder := a.reminders[note.ID]
+		if !note.Deleted && (systemID(note.ID) == key || hasReminder && slices.Contains(r.slots(note.ID), key)) {
 			a.restoreWindow()
 			a.selection.Set(nil)
 			a.reading.Set(false)

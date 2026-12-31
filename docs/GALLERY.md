@@ -59,6 +59,8 @@
 | 批量选择 | ![iOS 多选](screenshots/compact-selection.png) | ![Android 多选](screenshots/android-compact-selection.png) |
 | 图文编辑 | ![iOS 图文编辑](screenshots/note.png) | ![Android 图文编辑](screenshots/android-note.png) |
 | 设置提醒 | ![iOS 设置提醒](screenshots/reminder.png) | ![Android 设置提醒](screenshots/android-reminder.png) |
+| 每周多选 | ![iOS 每周](screenshots/weekly.png) | ![Android 每周](screenshots/android-weekly.png) |
+| 每月日期 | ![iOS 每月](screenshots/monthly.png) | ![Android 每月](screenshots/android-monthly.png) |
 | WebDAV 设置 | ![iOS WebDAV 设置](screenshots/settings.png) | ![Android WebDAV 设置](screenshots/android-settings.png) |
 
 [下载与安装](PACKAGES.md) · [返回首页](../README.md)
