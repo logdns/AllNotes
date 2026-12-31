@@ -15,12 +15,12 @@
 
 ```powershell
 # Windows PowerShell
-go tool nsgo test -target windows -run 'TestWorkspace|TestDesktopViews|TestSelectionViews|TestDemoIsolation|TestCompact' .
+go tool nsgo test -target windows -run 'TestWorkspace|TestDesktopViews|TestSelectionViews|TestDemoIsolation|TestCompact|TestLanguageViews|TestCompactLanguage' .
 ```
 
 ```sh
 # Linux
-go tool nsgo test -target linux -run 'TestWorkspace|TestDesktopViews|TestSelectionViews|TestDemoIsolation|TestCompact' .
+go tool nsgo test -target linux -run 'TestWorkspace|TestDesktopViews|TestSelectionViews|TestDemoIsolation|TestCompact|TestLanguageViews|TestCompactLanguage' .
 ```
 
 ## 2. 运行安装包，逐项记录
@@ -29,6 +29,7 @@ go tool nsgo test -target linux -run 'TestWorkspace|TestDesktopViews|TestSelecti
 | --- | --- | --- |
 | 启动与布局 | 冷启动显示示例库，不主动申请提醒权限。调整窗口宽度检查三栏、双栏和窄屏导航；测试浅色、深色与系统缩放，检查文字、焦点、图标和按钮是否截断。 | |
 | 设置 | 打开通用、存储与同步、关于；确认版本。选择 WebDAV 后切换标签，草稿应保留。返回不保存，不连接云端。确认存储路径默认隐藏。 | |
+| 语言与外观 | 在通用页切换七种语言，检查下拉菜单、批量操作、长文案和深色外观。重启后保留选择，笔记、原文件夹和标签不变。切换回简体中文与跟随系统。 | |
 | 编辑与恢复 | 新建两条同名测试笔记，用不同正文区分，重启后均保留。正文输入框中 Ctrl+A、退格只编辑文字。 | |
 | 多选 | 用选择按钮、Ctrl 点选、Shift 连选、Ctrl+A、Esc 操作；右侧显示数量、置顶、移动和删除。取消删除不改变笔记。 | |
 | 范围 | 只在「工作」文件夹或搜索「原型」结果中全选，核对数量。切换文件夹、改搜索条件后退出多选。批量移动、置顶、取消置顶，检查未选中的笔记不受影响。 | |

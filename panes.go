@@ -71,7 +71,7 @@ func (a *app) folders(t theme, mobile bool) c.Node {
 	box.Background = t.side
 	title := c.HStack(rowStyle(62, 10).Merge(c.Style{Padding: c.Symmetric(0, 20)}),
 		c.Image{Source: c.ImageSource{Data: logo}, Style: c.Style{Width: c.Pt(30), Height: c.Pt(30)}}, label("AllNotes", 21, t.ink, true), c.Spacer(),
-		tool("设置", l.Settings, t.muted, a.openSettings))
+		tool(a.tr("设置"), l.Settings, t.muted, a.openSettings))
 	items := c.Dynamic(func(*c.Scope) c.Node {
 		a.rev.Get()
 		counts := map[string]int{}
@@ -108,15 +108,15 @@ func (a *app) folders(t theme, mobile bool) c.Node {
 			title.Style.FlexGrow = 1
 			return btn(name, func() { a.filter(f) }, st, icon(g, 18, t.accent), title, label(fmt.Sprint(counts[f]), 14, t.muted, false))
 		}
-		kids := []c.Node{section("我的备忘录", t), item("", "全部备忘录", l.Notebook), item("@pin", "已置顶", l.Pin)}
+		kids := []c.Node{section(a.tr("我的备忘录"), t), item("", a.tr("全部备忘录"), l.Notebook), item("@pin", a.tr("已置顶"), l.Pin)}
 		if a.dir != "" {
-			kids = append(kids, item("@reminders", "提醒", l.Bell))
+			kids = append(kids, item("@reminders", a.tr("提醒"), l.Bell))
 		}
-		kids = append(kids, section("文件夹", t))
+		kids = append(kids, section(a.tr("文件夹"), t))
 		for _, name := range a.library.Folders {
 			kids = append(kids, item(name, name, l.Folder))
 		}
-		kids = append(kids, divider(t), item("@trash", "最近删除", l.Trash))
+		kids = append(kids, divider(t), item("@trash", a.tr("最近删除"), l.Trash))
 		if len(tags) > 0 {
 			slices.Sort(tags)
 			chips := []c.Node{}
@@ -127,7 +127,7 @@ func (a *app) folders(t theme, mobile bool) c.Node {
 				}
 				chips = append(chips, btn(tag, func() { a.filter(tag) }, c.Style{Padding: c.Symmetric(6, 9), CornerRadius: 7, Background: bg}, label(tag, 13, t.ink, false)))
 			}
-			kids = append(kids, section("标签", t), c.HStack(c.Style{Wrap: c.Wrap, Gap: 7, Padding: c.Symmetric(0, 10)}, chips...))
+			kids = append(kids, section(a.tr("标签"), t), c.HStack(c.Style{Wrap: c.Wrap, Gap: 7, Padding: c.Symmetric(0, 10)}, chips...))
 		}
 		return c.VStack(c.Style{}, kids...)
 	})
@@ -137,7 +137,7 @@ func (a *app) folders(t theme, mobile bool) c.Node {
 		done := func() {
 			name := strings.TrimSpace(text.Get())
 			if name == "" || strings.HasPrefix(name, "#") || strings.HasPrefix(name, "@") || slices.Contains(a.library.Folders, name) {
-				a.alert("请使用不重复的文件夹名，不能以 # 或 @ 开头。")
+				a.alert(a.tr("请使用不重复的文件夹名，不能以 # 或 @ 开头。"))
 				return
 			}
 			a.library.AddFolder(name)
@@ -149,15 +149,15 @@ func (a *app) folders(t theme, mobile bool) c.Node {
 		}
 		return c.Dynamic(func(*c.Scope) c.Node {
 			if adding.Get() {
-				return c.HStack(rowStyle(46, 0), c.Input{Label: "文件夹名称", AutoFocus: true, Value: text.Get, OnChange: text.Set, OnSubmit: func(string) { done() }, Style: c.Style{FlexGrow: 1, FontSize: 15, Color: t.ink}}, tool("完成", l.Check, t.accent, done), tool("取消", l.X, t.muted, func() { adding.Set(false) }))
+				return c.HStack(rowStyle(46, 0), c.Input{Label: a.tr("文件夹名称"), AutoFocus: true, Value: text.Get, OnChange: text.Set, OnSubmit: func(string) { done() }, Style: c.Style{FlexGrow: 1, FontSize: 15, Color: t.ink}}, tool(a.tr("完成"), l.Check, t.accent, done), tool(a.tr("取消"), l.X, t.muted, func() { adding.Set(false) }))
 			}
-			return btn("新建文件夹", func() { text.Set(""); adding.Set(true) }, rowStyle(44, 10).Merge(c.Style{Padding: c.Symmetric(0, 10), CornerRadius: 8}), icon(l.CirclePlus, 18, t.accent), label("新建文件夹", 15, t.ink, false))
+			return btn(a.tr("新建文件夹"), func() { text.Set(""); adding.Set(true) }, rowStyle(44, 10).Merge(c.Style{Padding: c.Symmetric(0, 10), CornerRadius: 8}), icon(l.CirclePlus, 18, t.accent), label(a.tr("新建文件夹"), 15, t.ink, false))
 		})
 	})
 	return c.VStack(box, title, c.Scroll{Style: c.Style{FlexGrow: 1, Padding: c.Symmetric(4, 10)}, Children: []c.Node{items}},
 		c.VStack(c.Style{Padding: c.Symmetric(7, 12), Borders: c.Edges{Top: 1}, BorderColor: t.line}, create,
-			btn("存储与同步", func() { a.showSettings("sync") }, rowStyle(42, 10).Merge(c.Style{Padding: c.Symmetric(0, 10), CornerRadius: 8}),
-				icon(l.HardDrive, 17, t.muted), c.Text{ContentFunc: a.status.Get, MaxLines: 1, Style: c.Style{FlexGrow: 1, FontSize: 13, Color: t.muted}}, icon(l.ChevronRight, 14, t.muted))))
+			btn(a.tr("存储与同步"), func() { a.showSettings("sync") }, rowStyle(42, 10).Merge(c.Style{Padding: c.Symmetric(0, 10), CornerRadius: 8}),
+				icon(l.HardDrive, 17, t.muted), c.Text{ContentFunc: a.syncStatus, MaxLines: 1, Style: c.Style{FlexGrow: 1, FontSize: 13, Color: t.muted}}, icon(l.ChevronRight, 14, t.muted))))
 }
 
 func (a *app) list(t theme, mobile bool) c.Node {
@@ -172,13 +172,13 @@ func (a *app) list(t theme, mobile bool) c.Node {
 	heading := c.Text{ContentFunc: func() string {
 		switch f := a.folder.Get(); f {
 		case "":
-			return "全部备忘录"
+			return a.tr("全部备忘录")
 		case "@pin":
-			return "已置顶"
+			return a.tr("已置顶")
 		case "@reminders":
-			return "提醒"
+			return a.tr("提醒")
 		case "@trash":
-			return "最近删除"
+			return a.tr("最近删除")
 		default:
 			return f
 		}
@@ -189,11 +189,11 @@ func (a *app) list(t theme, mobile bool) c.Node {
 				a.screen.Set("editor")
 				a.cx.DismissKeyboard()
 			}
-		}, Label: "搜索备忘录", Placeholder: "搜索备忘录", Value: a.query.Get, TestID: "search",
+		}, Label: a.tr("搜索备忘录"), Placeholder: a.tr("搜索备忘录"), Value: a.query.Get, TestID: "search",
 			Style: c.Style{FlexGrow: 1, FontSize: 14, Color: t.ink}, OnChange: a.searchNotes},
 		c.Dynamic(func(*c.Scope) c.Node {
 			if a.query.Get() != "" {
-				return btn("清除搜索", func() { a.searchNotes("") }, rowStyle(32, 0), icon(l.CircleX, 16, t.muted))
+				return btn(a.tr("清除搜索"), func() { a.searchNotes("") }, rowStyle(32, 0), icon(l.CircleX, 16, t.muted))
 			}
 			if !mobile {
 				return label(a.cx.KeyLabel("mod+k"), 13, t.muted, false)
@@ -205,20 +205,20 @@ func (a *app) list(t theme, mobile bool) c.Node {
 		group := ""
 		now := a.cx.WallTime().Local()
 		for _, n := range a.visible() {
-			day, stamp := when(now, n.Edited)
+			day, stamp := a.when(now, n.Edited)
 			if a.folder.Get() == "@reminders" {
-				day = "待提醒"
+				day = a.tr("待提醒")
 				if !a.reminders[n.ID].After(now) {
-					day = "已到期"
+					day = a.tr("已到期")
 				}
-				stamp = a.reminders[n.ID].Local().Format("01/02 15:04")
+				stamp = a.reminders[n.ID].Local().Format(languages[languageIndex(a.cx.Env().Locale())].short + " 15:04")
 			} else if n.Pinned && !n.Deleted {
-				day = "置顶"
+				day = a.tr("已置顶")
 			}
 			if day != group {
 				group = day
 				var parts []c.Node
-				if day == "置顶" {
+				if day == a.tr("已置顶") {
 					parts = append(parts, icon(l.Pin, 14, t.accent))
 				}
 				kids = append(kids, c.HStack(rowStyle(33, 6).Merge(c.Style{Padding: c.Symmetric(0, 12)}), append(parts, label(day, 13, t.muted, true))...))
@@ -226,9 +226,9 @@ func (a *app) list(t theme, mobile bool) c.Node {
 			kids = append(kids, a.noteRow(t, n, stamp, !mobile && n.ID == a.selected.Get()))
 		}
 		if len(kids) == 0 {
-			msg := "暂无备忘录"
+			msg := a.tr("暂无备忘录")
 			if a.query.Get() != "" {
-				msg = "未找到匹配的备忘录"
+				msg = a.tr("未找到匹配的备忘录")
 			}
 			kids = append(kids, section(msg, t))
 		}
@@ -241,10 +241,10 @@ func (a *app) list(t theme, mobile bool) c.Node {
 		}
 		var create c.Node
 		if a.folder.Get() != "@trash" {
-			create = tool("新建备忘录", l.SquarePen, t.accent, a.create)
+			create = tool(a.tr("新建备忘录"), l.SquarePen, t.accent, a.create)
 		}
-		return c.HStack(style, tool("文件夹", l.PanelLeft, t.accent, toggle), heading,
-			tool("选择备忘录", l.ListChecks, t.muted, a.beginSelection), create)
+		return c.HStack(style, tool(a.tr("文件夹"), l.PanelLeft, t.accent, toggle), heading,
+			tool(a.tr("选择备忘录"), l.ListChecks, t.muted, a.beginSelection), create)
 	})
 	var actions c.Node
 	if mobile {
@@ -258,18 +258,19 @@ func (a *app) list(t theme, mobile bool) c.Node {
 	return c.VStack(pane(t, 286, mobile), header, search, c.Scroll{Style: c.Style{FlexGrow: 1}, Children: []c.Node{rows}}, actions)
 }
 
-func when(now, timeOf time.Time) (string, string) {
+func (a *app) when(now, timeOf time.Time) (string, string) {
 	date := timeOf.Local()
+	lang := languages[languageIndex(a.cx.Env().Locale())]
 	day := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 	switch {
 	case !date.Before(day):
-		return "今天", date.Format("15:04")
+		return a.tr("今天"), date.Format("15:04")
 	case !date.Before(day.AddDate(0, 0, -1)):
-		return "昨天", date.Format("15:04")
+		return a.tr("昨天"), date.Format("15:04")
 	case !date.Before(day.AddDate(0, 0, -6)):
-		return "最近 7 天", date.Format("1月2日")
+		return a.tr("最近 7 天"), date.Format(lang.short)
 	default:
-		return date.Format("2006 年 1 月"), date.Format("1月2日")
+		return date.Format(lang.month), date.Format(lang.short)
 	}
 }
 
@@ -280,7 +281,7 @@ func (a *app) noteRow(t theme, n book.Note, stamp string, on bool) c.Node {
 	}
 	preview := strings.Join(strings.Fields(n.Text), " ")
 	if preview == "" {
-		preview = "无附加文本"
+		preview = a.tr("无附加文本")
 	}
 	st := rowStyle(91, 8).Merge(c.Style{CornerRadius: 11, Padding: c.Symmetric(10, 13)})
 	if !on {
@@ -307,7 +308,7 @@ func (a *app) noteRow(t theme, n book.Note, stamp string, on bool) c.Node {
 		}
 		parts = append([]c.Node{mark}, parts...)
 	}
-	row := pressable(n.Name(), func(e c.PressEvent) { a.pressNote(n, e.Modifiers) }, st, parts...)
+	row := pressable(a.displayName(n), func(e c.PressEvent) { a.pressNote(n, e.Modifiers) }, st, parts...)
 	if on {
 		row.Style.Hover = nil
 	}

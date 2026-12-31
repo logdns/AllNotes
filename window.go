@@ -100,9 +100,9 @@ func (w *desktopWindow) updateTray(on bool) {
 			Icon: logo, Tooltip: "AllNotes", OnClick: w.restore,
 			Menu: func() []desktop.MenuItem {
 				return []desktop.MenuItem{
-					{Label: "显示 AllNotes", OnSelect: w.restore},
+					{Label: tr(w.cx, "显示 AllNotes"), OnSelect: w.restore},
 					{Separator: true},
-					{Label: "退出 AllNotes", OnSelect: w.cx.RequestQuit},
+					{Label: tr(w.cx, "退出 AllNotes"), OnSelect: w.cx.RequestQuit},
 				}
 			},
 		})
@@ -112,13 +112,13 @@ func (w *desktopWindow) updateTray(on bool) {
 func (w *desktopWindow) hint() string {
 	switch {
 	case !w.keep.Get():
-		return "关闭窗口会退出 AllNotes。要继续运行，请使用最小化。"
+		return tr(w.cx, "关闭窗口会退出 AllNotes。要继续运行，请使用最小化。")
 	case w.mac:
-		return "关窗后点 Dock 图标恢复。按 ⌘Q 退出 AllNotes。"
+		return tr(w.cx, "关窗后点 Dock 图标恢复。按 ⌘Q 退出 AllNotes。")
 	case w.tray.Visible():
-		return "关窗后点托盘图标恢复，右键可退出。按 Ctrl+Q 也可退出。"
+		return tr(w.cx, "关窗后点托盘图标恢复，右键可退出。按 Ctrl+Q 也可退出。")
 	default:
-		return "系统托盘不可用，关闭窗口将改为最小化。按 Ctrl+Q 退出。"
+		return tr(w.cx, "系统托盘不可用，关闭窗口将改为最小化。按 Ctrl+Q 退出。")
 	}
 }
 
@@ -132,16 +132,16 @@ func (a *app) confirmQuit(q *desktop.QuitRequest) {
 	var message string
 	switch {
 	case unsaved:
-		message = "本机保存仍然失败。退出会丢失尚未保存的修改。"
+		message = a.tr("本机保存仍然失败。退出会丢失尚未保存的修改。")
 	case a.busy || a.updates.busy.GetUntracked():
-		message = "同步或更新正在进行，退出会中断当前任务。"
+		message = a.tr("同步或更新正在进行，退出会中断当前任务。")
 	default:
 		return
 	}
 	answer := q.Defer()
 	a.restoreWindow()
-	a.cx.ShowAlert(c.AlertConfig{Title: "退出 AllNotes？", Message: message, Cancelable: true,
-		Actions: []c.AlertAction{{Label: "取消", Role: c.AlertCancel}, {Label: "仍然退出", Role: c.AlertDestructive}}}, func(i int) {
+	a.cx.ShowAlert(c.AlertConfig{Title: a.tr("退出 AllNotes？"), Message: message, Cancelable: true,
+		Actions: []c.AlertAction{{Label: a.tr("取消"), Role: c.AlertCancel}, {Label: a.tr("仍然退出"), Role: c.AlertDestructive}}}, func(i int) {
 		// Sync can finish (and fail to save) while the prompt is open.
 		answer(i == 1 && (unsaved || a.saveError.GetUntracked() == ""))
 	})

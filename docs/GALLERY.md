@@ -24,13 +24,27 @@
 
 ![批量恢复或永久删除](screenshots/trash-selection.png)
 
+<a id="languages"></a>
+
+## 语言与外观
+
+![七种语言选择器](screenshots/languages.png)
+
+| 英文（macOS） | 德文（macOS） |
+| --- | --- |
+| ![English](screenshots/general-en.png) | ![Deutsch](screenshots/general-de.png) |
+
+| iOS 模拟器 | Android 模拟器 |
+| --- | --- |
+| ![英文通用设置](screenshots/ios-en.png) | ![德文通用设置](screenshots/android-de.png) |
+
 ## 检查更新与开机启动
 
 ![桌面设置](screenshots/preferences.png)
 
 ![存储与同步](screenshots/storage.png)
 
-## Windows 与 Linux
+## Windows 与 Linux（v0.4.0）
 
 | 界面 | Windows | Linux（Xvfb） |
 | --- | --- | --- |

@@ -204,7 +204,7 @@ func TestQuitDuringUpdate(t *testing.T) {
 		app := nsgotest.StartApp(t, func(root *c.Scope) {
 			root.SetMainView(func(cx *c.Scope) c.Node {
 				a := &app{cx: cx, updates: newUpdatePanel(cx), saveError: c.NewSignal(cx, "")}
-				a.updates.start("下载中")
+				a.updates.start("下载中", "")
 				cx.OnQuitRequest(a.confirmQuit)
 				return c.Text{Content: "test"}
 			})

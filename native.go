@@ -22,6 +22,7 @@ type nativeState struct {
 	scheduling       bool
 	spotlight        *c.Signal[bool]
 	indexStatus      *c.Signal[string]
+	indexCount       *c.Signal[int]
 	indexed          map[string]string
 	indexing, queued bool
 	stopIndex        func() bool
@@ -38,6 +39,7 @@ func (a *app) initNative() {
 	a.reminders = make(map[string]time.Time)
 	a.spotlight = c.NewSignal(cx, false)
 	a.indexStatus = c.NewSignal(cx, "")
+	a.indexCount = c.NewSignal(cx, 0)
 	cx.OnNotificationPress(func(key string) { a.openResult(key) })
 	cx.OnOpenLinks(func(links []string) {
 		for _, link := range links {
@@ -64,7 +66,7 @@ func (a *app) initNative() {
 	if err != nil && !os.IsNotExist(err) {
 		a.reminders = nil
 		cx.Post(func() {
-			a.alert("无法读取提醒，原文件已保留。请修复 reminders.json 后重新打开。")
+			a.alert(a.tr("无法读取提醒，原文件已保留。请修复 reminders.json 后重新打开。"))
 		})
 	} else if saved != nil {
 		a.reminders = saved
@@ -128,7 +130,7 @@ func (a *app) showReminders() {
 	a.filter("@reminders")
 }
 func (a *app) noteTitle(n book.Note, t theme) c.Node {
-	name := label(n.Name(), 16, t.ink, true)
+	name := label(a.displayName(n), 16, t.ink, true)
 	if _, ok := a.reminders[n.ID]; !ok {
 		return name
 	}
@@ -159,21 +161,27 @@ func (a *app) spotlightSettings(t theme) c.Node {
 		return nil
 	}
 	return c.Dynamic(func(*c.Scope) c.Node {
-		name := "开启 Spotlight 标题搜索"
+		name := a.tr("开启 Spotlight 标题搜索")
 		if a.spotlight.Get() {
-			name = "关闭并清除 Spotlight 索引"
+			name = a.tr("关闭并清除 Spotlight 索引")
 		}
-		row := settingRow(t, "Spotlight 标题搜索", l.Search, ui.Switch{Label: name, TestID: name, Checked: a.spotlight.Get, OnChange: a.setIndex})
-		row.Detail = "仅索引未删除的标题，不含正文。演示模式不会隐藏系统搜索结果。"
+		row := settingRow(t, a.tr("Spotlight 标题搜索"), l.Search, ui.Switch{Label: name, TestID: name, Checked: a.spotlight.Get, OnChange: a.setIndex})
+		row.Detail = a.tr("仅索引未删除的标题，不含正文。演示模式不会隐藏系统搜索结果。")
 		row.MinHeight = 72
-		row.Below = c.Text{ContentFunc: a.indexStatus.Get, Style: c.Style{FontSize: 13, Color: t.muted}}
-		return settingsGroup(t, "系统搜索", row)
+		row.Below = c.Text{ContentFunc: func() string {
+			key := a.indexStatus.Get()
+			if key == "已索引 %d 个标题" {
+				return fmt.Sprintf(a.tr(key), a.indexCount.Get())
+			}
+			return a.tr(key)
+		}, Style: c.Style{FontSize: 13, Color: t.muted}}
+		return settingsGroup(t, a.tr("系统搜索"), row)
 	})
 }
 
 func (a *app) setIndex(enabled bool) {
 	if err := book.Save(filepath.Join(a.dir, "spotlight.json"), enabled); err != nil {
-		a.alert("无法保存系统搜索设置")
+		a.alert(a.tr("无法保存系统搜索设置"))
 		return
 	}
 	a.spotlight.Set(enabled)
@@ -235,7 +243,8 @@ func (a *app) updateIndex() {
 				a.indexStatus.Set("系统索引更新失败，可能残留旧标题。请重启应用重试。")
 			} else {
 				a.indexed = titles
-				a.indexStatus.Set(fmt.Sprintf("已索引 %d 个标题", len(titles)))
+				a.indexCount.Set(len(titles))
+				a.indexStatus.Set("已索引 %d 个标题")
 				if !enabled && !a.spotlight.Get() {
 					a.indexStatus.Set("已清除系统索引")
 					os.Remove(filepath.Join(a.dir, "spotlight.json"))

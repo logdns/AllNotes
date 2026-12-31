@@ -114,7 +114,7 @@ func TestUpdatePanel(t *testing.T) {
 		panel.current = "0.2.1"
 		panel.platform = "windows/amd64"
 		a := &app{cx: cx, dir: dir, updates: panel, screen: c.NewSignal(cx, "settings"), status: c.NewSignal(cx, local)}
-		return a.settings(cx, palette(cx))
+		return a.settings(cx)
 	}, nsgotest.Size(1260, 800), nsgotest.Environment(c.Environment{OS: c.OSWindows, Idiom: c.IdiomDesktop}))
 	panel.client.Transport = updateTransport(func(req *http.Request) (*http.Response, error) {
 		body := payload

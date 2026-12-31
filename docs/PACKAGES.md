@@ -2,9 +2,15 @@
 
 [最新版](https://github.com/logdns/AllNotes/releases/latest) · [所有版本](https://github.com/logdns/AllNotes/releases) · [软件主页](https://2sb.org/allnotes/)
 
-## 更新方法
+## 选择安装包
 
-0.2.1 及更早版本请手动下载一次。自 0.3.0 起，进入「设置 → 检查更新」。只在主动点击后请求 GitHub 最新正式版的 SHA256SUMS。不读取测试版、不上传笔记和个人配置，不自动替换或运行安装包。核对下载内容后，系统会询问保存位置。SHA-256 校验用于发现损坏，不能替代可信发行签名。
+1. 在 [Release 附件](https://github.com/logdns/AllNotes/releases/latest) 选择适合设备的架构和包格式，同时下载同版本的 `SHA256SUMS`。不要安装 Actions 中的中间产物。
+2. 已有笔记时先停用同步，通过「设置 → 存储与同步 → 查看存储位置」定位笔记库，完全退出后[备份](SYNC.md#备份和隐私)。关窗后可能仍在后台运行。
+3. 核对下方摘要和签名，再按平台安装。打开「设置 → 关于」核对版本。升级不会替你迁移云盘账号或服务授权。
+
+## 安装与更新
+
+0.2.1 及更早版本请手动下载一次。从 0.3.0 起支持手动检查；新版入口为「设置 → 通用 → 检查更新」。只在主动点击后请求 GitHub 最新正式版的 SHA256SUMS。不读取测试版、不上传笔记和个人配置，不自动替换或运行安装包。核对下载内容后，系统会询问保存位置。SHA-256 校验用于发现损坏，不能替代可信发行签名。
 
 - **Windows**：使用安装程序或将 ZIP 完整解压至固定目录。两者使用同一本机用户数据目录，不要同时运行。更换免安装目录前先关闭开机启动，移动后再开启。
 - **macOS**：Apple Silicon 设备打开 DMG，将 AllNotes 拖入「应用程序」。升级前退出旧版本。
@@ -12,12 +18,34 @@
 - **Android**：保存 ARM64 APK 后在系统文件管理器中打开。签名和 v0.2.1 一致；v0.2.0 调试签名不同，不能直接覆盖。卸载会删除本地数据，请先验证备份。
 - **iOS**：只有模拟器 ZIP，不向真机提供下载安装。解压后运行 `xcrun simctl install booted AllNotes.app`。
 
+Linux x64 示例：只执行适用于当前发行版的一组命令。在 Ubuntu 上运行应用需要 GTK 4；Windows 免安装版不等于随身笔记库。
+
+```sh
+# Debian / Ubuntu
+sudo apt install ./allnotes-0.5.0-linux-x64.deb
+# Arch
+sudo pacman -U ./allnotes-0.5.0-linux-x64.pkg.tar.gz
+# AppImage（不安装到系统）
+chmod +x allnotes-0.5.0-linux-x64.AppImage
+./allnotes-0.5.0-linux-x64.AppImage
+```
+
+<a id="preferences"></a>
+
+## 第一次打开
+
+- 桌面：点左侧齿轮或按 ⌘ / Ctrl + 逗号。手机：从笔记返回列表，点左上角文件夹，再点齿轮。
+- 默认简体中文。首个标签页的地球图标是语言选择器，始终使用语言自称。参见[语言对照](README.md#languages)。即使误选语言，也可在同一位置改回。
+- 语言和外观选择即时生效。同步表单需要点「保存设置」；不需要同步时保持「仅本机」。
+- 界面语言不改写已有内容，包括示例、文件夹、标签、冲突副本名和导入内容。系统启动器快捷入口目前固定为中文，系统对话框、安装程序和部分框架控件可能采用系统语言或英文。通知使用安排时的语言。
+- 已保存的选项未生效？确认数据目录可写。语言文件损坏时将回退为简体中文，**不要删除整座笔记库**。
+
 ## 如何验证
 
 在下载目录对照 SHA256SUMS 对应行。只需下载你的安装包和清单。GitHub 自动附带的 Source code 是源码，不是程序。
 
 ~~~powershell
-Get-FileHash .\allnotes-0.4.0-windows-x64-portable.zip -Algorithm SHA256
+Get-FileHash .\allnotes-0.5.0-windows-x64-portable.zip -Algorithm SHA256
 # 解压后进入 AllNotes.exe 所在目录
 (Get-AuthenticodeSignature .\AllNotes.exe).SignerCertificate.GetCertHashString('SHA256')
 ~~~
@@ -26,9 +54,9 @@ Get-FileHash .\allnotes-0.4.0-windows-x64-portable.zip -Algorithm SHA256
 
 ~~~sh
 # macOS
-shasum -a 256 allnotes-0.4.0-macos-arm64.dmg
+shasum -a 256 allnotes-0.5.0-macos-arm64.dmg
 # Linux
-sha256sum allnotes-0.4.0-linux-x64.AppImage
+sha256sum allnotes-0.5.0-linux-x64.AppImage
 ~~~
 
 Android 证书 SHA-256：`a0749e40fa13a4d0fe220241093fc3dc570ea8cebcfc2049f2f99d6dedc1aaf0`。可使用 Android SDK 的 `apksigner verify --print-certs` 复核。旧调试包用户请先在另一设备或隔离环境确认备份能恢复。同步快照不含本机提醒或密码。

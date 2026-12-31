@@ -103,9 +103,9 @@ func (a *app) selectVisible() {
 
 func (a *app) selectionHeader(cx *c.Scope, t theme, style c.Style, s *noteSelection) c.Node {
 	count := len(s.ids)
-	all, toggle := "全选", a.selectVisible
+	all, toggle := a.tr("全选"), a.selectVisible
 	if count > 0 && count == len(a.visible()) {
-		all, toggle = "取消全选", a.beginSelection
+		all, toggle = a.tr("取消全选"), a.beginSelection
 	}
 	// Only bind list commands while selecting, never steal text-editing keys.
 	cx.OnKeyWith("mod+a", c.KeyOptions{When: c.KeyNotEditing}, a.selectVisible)
@@ -117,18 +117,18 @@ func (a *app) selectionHeader(cx *c.Scope, t theme, style c.Style, s *noteSelect
 	action := func(title string, fn func()) c.Node {
 		return ui.Button{Text: title, TestID: title, Variant: ui.ButtonGhost, OnPress: fn, Style: c.Style{Height: c.Pt(44)}}
 	}
-	return c.HStack(style, action(all, toggle), c.Spacer(), label(fmt.Sprintf("已选 %d 项", count), 15, t.ink, true), c.Spacer(), action("取消选择", func() { a.selection.Set(nil) }))
+	return c.HStack(style, action(all, toggle), c.Spacer(), label(fmt.Sprintf(a.tr("已选 %d 项"), count), 15, t.ink, true), c.Spacer(), action(a.tr("取消选择"), func() { a.selection.Set(nil) }))
 }
 
 func (a *app) selectionPane(t theme) c.Node {
 	count := len(a.selection.Get().ids)
-	title := "选择备忘录"
+	title := a.tr("选择备忘录")
 	if count > 0 {
-		title = fmt.Sprintf("已选择 %d 条备忘录", count)
+		title = fmt.Sprintf(a.tr("已选择 %d 条备忘录"), count)
 	}
-	hint := "点按列表勾选，再选择上方的操作"
+	hint := a.tr("点按列表勾选，再选择上方的操作")
 	if a.cx.Env().Desktop() {
-		hint = "点按列表勾选，按住 Shift 可连续选择"
+		hint = a.tr("点按列表勾选，按住 Shift 可连续选择")
 	}
 	return c.VStack(c.Style{FlexGrow: 1, FlexBasis: c.Pt(0)}, a.selectionActions(t, false),
 		c.VStack(c.Style{FlexGrow: 1, Gap: 12, AlignItems: c.AlignCenter, JustifyContent: c.JustifyCenter},
@@ -148,7 +148,7 @@ func (a *app) selectionActions(t theme, mobile bool) c.Node {
 		if danger {
 			variant = ui.ButtonDanger
 		}
-		actions = append(actions, ui.Button{Text: name, TestID: "批量" + name, Icon: g, Variant: variant, Disabled: func() bool { return len(sel.ids) == 0 }, OnPress: fn, Style: c.Style{Height: c.Pt(44)}})
+		actions = append(actions, ui.Button{Text: a.tr(name), TestID: "批量" + name, Icon: g, Variant: variant, Disabled: func() bool { return len(sel.ids) == 0 }, OnPress: fn, Style: c.Style{Height: c.Pt(44)}})
 	}
 	if a.folder.Get() == "@trash" {
 		add("恢复", l.RotateCcw, false, func() { a.applySelection(sel, book.Restore, "") })
@@ -177,15 +177,15 @@ func (a *app) confirmBatchDelete() {
 	if sel == nil || len(sel.ids) == 0 {
 		return
 	}
-	action, verb, message := book.Trash, "移到最近删除", "可以在「最近删除」中恢复。已设置的提醒会被取消。"
+	action, verb, message := book.Trash, a.tr("移到最近删除"), a.tr("可以在「最近删除」中恢复。已设置的提醒会被取消。")
 	if a.folder.Get() == "@trash" {
-		action, verb, message = book.Purge, "永久删除", "此操作无法撤销。其他设备会在同步后移除副本。"
+		action, verb, message = book.Purge, a.tr("永久删除"), a.tr("此操作无法撤销。其他设备会在同步后移除副本。")
 	}
-	title := fmt.Sprintf("将 %d 条备忘录移到最近删除？", len(sel.ids))
+	title := fmt.Sprintf(a.tr("将 %d 条备忘录移到最近删除？"), len(sel.ids))
 	if action == book.Purge {
-		title = fmt.Sprintf("永久删除 %d 条备忘录？", len(sel.ids))
+		title = fmt.Sprintf(a.tr("永久删除 %d 条备忘录？"), len(sel.ids))
 	}
-	a.cx.ShowAlert(c.AlertConfig{Title: title, Message: message, Cancelable: true, Actions: []c.AlertAction{{Label: "取消", Role: c.AlertCancel}, {Label: verb, Role: c.AlertDestructive}}}, func(i int) {
+	a.cx.ShowAlert(c.AlertConfig{Title: title, Message: message, Cancelable: true, Actions: []c.AlertAction{{Label: a.tr("取消"), Role: c.AlertCancel}, {Label: verb, Role: c.AlertDestructive}}}, func(i int) {
 		if i == 1 {
 			a.applySelection(sel, action, "")
 		}
@@ -199,8 +199,8 @@ func (a *app) moveSelection() {
 	for _, folder := range folders {
 		actions = append(actions, c.AlertAction{Label: folder})
 	}
-	actions = append(actions, c.AlertAction{Label: "取消", Role: c.AlertCancel})
-	a.cx.ShowAlert(c.AlertConfig{Title: fmt.Sprintf("移动 %d 条备忘录到", len(sel.ids)), Sheet: true, Cancelable: true, Actions: actions}, func(i int) {
+	actions = append(actions, c.AlertAction{Label: a.tr("取消"), Role: c.AlertCancel})
+	a.cx.ShowAlert(c.AlertConfig{Title: fmt.Sprintf(a.tr("移动 %d 条备忘录到"), len(sel.ids)), Sheet: true, Cancelable: true, Actions: actions}, func(i int) {
 		if i >= 0 && i < len(folders) {
 			a.applySelection(sel, book.Move, folders[i])
 		}
@@ -219,13 +219,13 @@ func (a *app) applySelection(sel *noteSelection, action book.Action, folder stri
 	}
 	if matched != len(sel.ids) {
 		a.selection.Set(nil)
-		a.alert("所选备忘录已变更，请重新选择。")
+		a.alert(a.tr("所选备忘录已变更，请重新选择。"))
 		return
 	}
 	next := a.library.Clone()
 	next.Apply(a.device, sel.ids, action, folder, time.Now())
 	if err := a.commitLibrary(next); err != nil {
-		a.alert("保存失败，本次批量操作未生效。请检查存储空间后重试。")
+		a.alert(a.tr("保存失败，本次批量操作未生效。请检查存储空间后重试。"))
 		return
 	}
 	a.selection.Set(nil)

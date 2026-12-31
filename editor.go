@@ -28,7 +28,7 @@ func (a *app) editor(t theme) c.Node {
 		n, ok := a.library.Get(id)
 		if !ok {
 			return c.VStack(c.Style{FlexGrow: 1, AlignItems: c.AlignCenter, JustifyContent: c.JustifyCenter, Gap: 16},
-				icon(l.Notebook, 44, t.accent), label("未选择备忘录", 18, t.muted, false), btn("写一条备忘录", a.create, c.Style{Padding: c.Symmetric(10, 18), CornerRadius: 10, Background: t.chosen}, label("写一条备忘录", 15, t.ink, true)))
+				icon(l.Notebook, 44, t.accent), label(a.tr("未选择备忘录"), 18, t.muted, false), btn(a.tr("写一条备忘录"), a.create, c.Style{Padding: c.Symmetric(10, 18), CornerRadius: 10, Background: t.chosen}, label(a.tr("写一条备忘录"), 15, t.ink, true)))
 		}
 		return c.Func(func(cx *c.Scope) c.Node { return a.document(cx, t, n) })
 	})
@@ -37,7 +37,7 @@ func (a *app) editor(t theme) c.Node {
 func (a *app) document(cx *c.Scope, t theme, n book.Note) c.Node {
 	doc, err := newSession(n.Body, "")
 	if err != nil {
-		return c.Text{Content: "无法打开原文：" + err.Error(), Style: c.Style{FlexGrow: 1, Color: t.ink}}
+		return c.Text{Content: a.tr("无法打开原文：") + err.Error(), Style: c.Style{FlexGrow: 1, Color: t.ink}}
 	}
 	read := a.reading.GetUntracked()
 	doc.SetEditable(!read && !n.Deleted)
@@ -55,21 +55,21 @@ func (a *app) document(cx *c.Scope, t theme, n book.Note) c.Node {
 	var tools []c.Node
 	var format c.Node
 	if read {
-		tools = append(tools, btn("退出阅读", a.backToEditor, rowStyle(44, 6), icon(l.ChevronLeft, 20, t.accent), label("退出阅读", 15, t.ink, true)))
+		tools = append(tools, btn(a.tr("退出阅读"), a.backToEditor, rowStyle(44, 6), icon(l.ChevronLeft, 20, t.accent), label(a.tr("退出阅读"), 15, t.ink, true)))
 	} else if a.compact.GetUntracked() {
-		tools = append(tools, tool("返回列表", l.ChevronLeft, t.accent, func() { a.screen.Set("list") }))
+		tools = append(tools, tool(a.tr("返回列表"), l.ChevronLeft, t.accent, func() { a.screen.Set("list") }))
 	}
 	if n.Deleted {
-		tools = append(tools, btn("恢复备忘录", func() {
+		tools = append(tools, btn(a.tr("恢复备忘录"), func() {
 			a.edit(id, func(note *book.Note) { note.Deleted = false })
 			a.filter("")
-		}, rowStyle(44, 6), icon(l.RotateCcw, 18, t.accent), label("恢复备忘录", 15, t.ink, true)))
+		}, rowStyle(44, 6), icon(l.RotateCcw, 18, t.accent), label(a.tr("恢复备忘录"), 15, t.ink, true)))
 	} else if !read {
 		tools = append(tools, c.Dynamic(func(*c.Scope) c.Node {
 			on := current().Pinned
-			ink, name := t.muted, "置顶"
+			ink, name := t.muted, a.tr("置顶")
 			if on {
-				ink, name = t.accent, "取消置顶"
+				ink, name = t.accent, a.tr("取消置顶")
 			}
 			return tool(name, l.Pin, ink, func() {
 				a.edit(id, func(note *book.Note) { note.Pinned = !note.Pinned })
@@ -77,7 +77,7 @@ func (a *app) document(cx *c.Scope, t theme, n book.Note) c.Node {
 					a.selectFirst()
 				}
 			})
-		}), tool("移到最近删除", l.Trash, t.muted, func() {
+		}), tool(a.tr("移到最近删除"), l.Trash, t.muted, func() {
 			a.edit(id, func(note *book.Note) { note.Deleted = true; note.Pinned = false })
 			a.selectFirst()
 			a.screen.Set("list")
@@ -85,13 +85,13 @@ func (a *app) document(cx *c.Scope, t theme, n book.Note) c.Node {
 		b := func(g glyph, name, cmd, active string, args rich.Attrs) c.Node {
 			return controls.ToolbarButton{Icon: g, Label: name, Command: cmd, Active: active, Args: args, Style: c.Style{Width: c.Pt(36), Height: c.Pt(40), Color: t.muted, CornerRadius: 8}}
 		}
-		bar := controls.Toolbar{Editor: doc, Label: "文本格式", Style: c.Style{Background: t.paper, BorderColor: t.paper, Padding: c.All(1), Gap: 1},
-			Children: []c.Node{b(l.Undo2, "撤销", "undo", "", nil), b(l.Redo2, "重做", "redo", "", nil),
-				b(l.Heading2, "小标题", "toggleHeading", "heading", rich.Attrs{"level": 2}),
-				b(l.Bold, "粗体", "toggleBold", "bold", nil), b(l.Highlighter, "高亮", "toggleHighlight", "highlight", nil),
-				b(l.ListChecks, "核对清单", "toggleTaskList", "taskList", nil), b(l.Table, "插入表格", "insertTable", "", rich.Attrs{"rows": 3, "cols": 3, "withHeaderRow": true}),
-				b(l.TextQuote, "引用", "toggleBlockquote", "blockquote", nil)}}
-		strip := c.Scroll{Horizontal: true, HideIndicator: true, Style: c.Style{FlexGrow: 1, FlexBasis: c.Pt(0), Height: c.Pt(44)}, Children: []c.Node{bar, tool("插入图片", l.Image, t.muted, func() {
+		bar := controls.Toolbar{Editor: doc, Label: a.tr("文本格式"), Style: c.Style{Background: t.paper, BorderColor: t.paper, Padding: c.All(1), Gap: 1},
+			Children: []c.Node{b(l.Undo2, a.tr("撤销"), "undo", "", nil), b(l.Redo2, a.tr("重做"), "redo", "", nil),
+				b(l.Heading2, a.tr("小标题"), "toggleHeading", "heading", rich.Attrs{"level": 2}),
+				b(l.Bold, a.tr("粗体"), "toggleBold", "bold", nil), b(l.Highlighter, a.tr("高亮"), "toggleHighlight", "highlight", nil),
+				b(l.ListChecks, a.tr("核对清单"), "toggleTaskList", "taskList", nil), b(l.Table, a.tr("插入表格"), "insertTable", "", rich.Attrs{"rows": 3, "cols": 3, "withHeaderRow": true}),
+				b(l.TextQuote, a.tr("引用"), "toggleBlockquote", "blockquote", nil)}}
+		strip := c.Scroll{Horizontal: true, HideIndicator: true, Style: c.Style{FlexGrow: 1, FlexBasis: c.Pt(0), Height: c.Pt(44)}, Children: []c.Node{bar, tool(a.tr("插入图片"), l.Image, t.muted, func() {
 			cx.PickImages(c.PickOptions{MaxDimension: 1600}, func(files []c.PickedFile) {
 				if cx.Disposed() || len(files) == 0 {
 					return
@@ -109,24 +109,24 @@ func (a *app) document(cx *c.Scope, t theme, n book.Note) c.Node {
 		if a.dir != "" {
 			tools = append(tools, c.Dynamic(func(*c.Scope) c.Node {
 				a.rev.Get()
-				name, g, ink := "添加提醒", l.Bell, t.muted
+				name, g, ink := a.tr("添加提醒"), l.Bell, t.muted
 				if _, ok := a.reminders[id]; ok {
-					name, g, ink = "编辑提醒", l.BellRing, t.accent
+					name, g, ink = a.tr("编辑提醒"), l.BellRing, t.accent
 				}
 				return tool(name, g, ink, func() { a.screen.Set("reminder") })
 			}))
 		}
-		tools = append(tools, tool("阅读模式", l.BookOpen, t.muted, func() { a.reading.Set(true) }))
+		tools = append(tools, tool(a.tr("阅读模式"), l.BookOpen, t.muted, func() { a.reading.Set(true) }))
 		if a.dir == "" {
-			tools = append(tools, tool("退出演示", l.Eye, t.accent, a.toggleDemo))
+			tools = append(tools, tool(a.tr("退出演示"), l.Eye, t.accent, a.toggleDemo))
 		} else {
-			tools = append(tools, tool("隐私演示", l.EyeOff, t.muted, a.toggleDemo))
+			tools = append(tools, tool(a.tr("隐私演示"), l.EyeOff, t.muted, a.toggleDemo))
 		}
 		if !a.compact.GetUntracked() && cx.Env().CanSetWindowLevel() {
 			tools = append(tools, c.Dynamic(func(*c.Scope) c.Node {
-				name, ink := "窗口置顶", t.muted
+				name, ink := a.tr("窗口置顶"), t.muted
 				if a.floating.Get() {
-					name, ink = "取消窗口置顶", t.accent
+					name, ink = a.tr("取消窗口置顶"), t.accent
 				}
 				return tool(name, l.PictureInPicture2, ink, func() {
 					on := !a.floating.Get()
@@ -140,10 +140,10 @@ func (a *app) document(cx *c.Scope, t theme, n book.Note) c.Node {
 			}))
 		}
 		if !a.compact.GetUntracked() || cx.Env().Window().Width >= 365 {
-			tools = append(tools, tool("切换外观", l.SunMoon, t.muted, func() {
-				cx.ShowAlert(c.AlertConfig{Title: "外观", Sheet: true, Cancelable: true, Actions: []c.AlertAction{{Label: "跟随系统"}, {Label: "浅色"}, {Label: "深色"}, {Label: "取消", Role: c.AlertCancel}}}, func(i int) {
+			tools = append(tools, tool(a.tr("切换外观"), l.SunMoon, t.muted, func() {
+				cx.ShowAlert(c.AlertConfig{Title: a.tr("外观"), Sheet: true, Cancelable: true, Actions: []c.AlertAction{{Label: a.tr("跟随系统")}, {Label: a.tr("浅色")}, {Label: a.tr("深色")}, {Label: a.tr("取消"), Role: c.AlertCancel}}}, func(i int) {
 					if i >= 0 && i < 3 {
-						cx.SetAppearance([]c.Appearance{c.AppearanceSystem, c.AppearanceLight, c.AppearanceDark}[i])
+						a.setAppearance(appearances[i].mode)
 					}
 				})
 			}))
@@ -152,7 +152,7 @@ func (a *app) document(cx *c.Scope, t theme, n book.Note) c.Node {
 	if read || n.Deleted {
 		tools = append(tools, c.Spacer())
 	}
-	tools = append(tools, tool("更多操作", l.Ellipsis, t.muted, func() { a.more(current(), doc) }))
+	tools = append(tools, tool(a.tr("更多操作"), l.Ellipsis, t.muted, func() { a.more(current(), doc) }))
 	style := rowStyle(62, 2)
 	style.Padding = c.Symmetric(0, 10)
 	style.Borders = c.Edges{Bottom: 1}
@@ -165,17 +165,17 @@ func (a *app) document(cx *c.Scope, t theme, n book.Note) c.Node {
 	}
 	head := c.Input{Value: title.Get, OnChange: func(value string) { title.Set(value); a.edit(id, func(note *book.Note) { note.Title = value }) },
 		AutoFocus: n.Title == "" && n.Text == "" && !read && !n.Deleted, Readonly: read || n.Deleted,
-		Label: "标题", TestID: "title", Placeholder: "标题", OnSubmit: func(string) { doc.Focus() },
+		Label: a.tr("标题"), TestID: "title", Placeholder: a.tr("标题"), OnSubmit: func(string) { doc.Focus() },
 		Style: c.Style{Height: c.Pt(52), Margin: c.Symmetric(2, pad), FontSize: size, Color: t.ink, FontWeight: c.FontWeightBold}}
 	meta := c.Text{ContentFunc: func() string {
 		note := current()
 		if a.dir == "" {
-			return "隐私演示 · 修改不会保存"
+			return a.tr("隐私演示 · 修改不会保存")
 		}
 		if due, ok := a.reminders[note.ID]; ok {
-			return "本机提醒 · " + due.Local().Format("2006年1月2日 15:04")
+			return a.tr("本机提醒 · ") + a.dateTime(due)
 		}
-		return fmt.Sprintf("%s    %d 字", note.Edited.Local().Format("2006年1月2日 15:04"), utf8.RuneCountInString(note.Title+note.Text))
+		return fmt.Sprintf(a.tr("%s    %d 字"), a.dateTime(note.Edited), utf8.RuneCountInString(note.Title+note.Text))
 	}, Style: c.Style{FontSize: 13, Color: t.muted, AlignSelf: c.AlignCenter, Margin: c.Edges{Top: 17, Bottom: 10}}}
 	receiveImage := func(files []string, pasted bool) {
 		if !doc.Editable() || len(files) == 0 {
@@ -193,12 +193,12 @@ func (a *app) document(cx *c.Scope, t theme, n book.Note) c.Node {
 			file, err = c.FileFromURL(files[0])
 			if err != nil {
 				if !pasted {
-					a.alert("请拖入本机图片文件。")
+					a.alert(a.tr("请拖入本机图片文件。"))
 					return
 				}
 				cx.ReadClipboardImage(func(img c.ClipboardImage, ok bool, err error) {
 					if ok && !cx.Disposed() {
-						a.insertImage(doc, "剪贴板", img.PNG)
+						a.insertImage(doc, a.tr("剪贴板"), img.PNG)
 					}
 				})
 				return
@@ -206,7 +206,7 @@ func (a *app) document(cx *c.Scope, t theme, n book.Note) c.Node {
 		}
 		r, err := file.Open()
 		if err != nil {
-			a.alert("无法打开图片")
+			a.alert(a.tr("无法打开图片"))
 			return
 		}
 		defer r.Close()
@@ -215,7 +215,7 @@ func (a *app) document(cx *c.Scope, t theme, n book.Note) c.Node {
 			a.insertImage(doc, file.Name, data)
 		}
 	}
-	body := controls.View{OnPasteFiles: func(files []string) { receiveImage(files, true) }, OnFileDrop: func(files []string) { receiveImage(files, false) }, Editor: doc, Label: "正文", TestID: "body", Placeholder: "开始记录…", Style: c.Style{FlexGrow: 1},
+	body := controls.View{OnPasteFiles: func(files []string) { receiveImage(files, true) }, OnFileDrop: func(files []string) { receiveImage(files, false) }, Editor: doc, Label: a.tr("正文"), TestID: "body", Placeholder: a.tr("开始记录…"), Style: c.Style{FlexGrow: 1},
 		LinkHint:  func(base.LinkHint) c.Node { return nil },
 		NodeViews: map[string]rich.NodeView{"image": noteImage, "inlineImage": noteImage},
 		Styles: rich.Styles{
@@ -234,7 +234,7 @@ func (a *app) backToEditor() { a.reading.Set(false); a.screen.Set("editor") }
 func (a *app) insertImage(doc *rich.Session, name string, data []byte) {
 	mime := http.DetectContentType(data)
 	if !strings.HasPrefix(mime, "image/") || len(data) > 4<<20 {
-		a.alert("请选择 4 MiB 以内的图片")
+		a.alert(a.tr("请选择 4 MiB 以内的图片"))
 		return
 	}
 	src := "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(data)
@@ -251,7 +251,7 @@ func noteImage(cx *c.Scope, p rich.NodeProps) c.Node {
 		if src != "allnotes:kyoto" {
 			prefix, encoded, _ := strings.Cut(src, ";base64,")
 			if !strings.HasPrefix(prefix, "data:image/") || encoded == "" || len(encoded) > 6<<20 {
-				return c.Text{Content: "[未加载外部图片]"}
+				return c.Text{Content: tr(cx, "[未加载外部图片]")}
 			}
 			data, _ = base64.StdEncoding.DecodeString(encoded)
 			aspect = 1.8
@@ -266,24 +266,24 @@ func noteImage(cx *c.Scope, p rich.NodeProps) c.Node {
 }
 
 func (a *app) more(n book.Note, doc *rich.Session) {
-	settings := "设置"
+	settings := a.tr("设置")
 	if a.dir == "" {
-		settings = "退出演示"
+		settings = a.tr("退出演示")
 	}
-	actions := []c.AlertAction{{Label: "导出 Markdown"}, {Label: settings}}
+	actions := []c.AlertAction{{Label: a.tr("导出 Markdown")}, {Label: settings}}
 	if !n.Deleted {
-		actions = append(actions, c.AlertAction{Label: "移动到文件夹"})
+		actions = append(actions, c.AlertAction{Label: a.tr("移动到文件夹")})
 	} else {
-		actions = append(actions, c.AlertAction{Label: "永久删除", Role: c.AlertDestructive})
+		actions = append(actions, c.AlertAction{Label: a.tr("永久删除"), Role: c.AlertDestructive})
 	}
 	if a.cx.Env().Desktop() {
-		actions = append(actions, c.AlertAction{Label: "最小化窗口"}, c.AlertAction{Label: "关闭窗口"}, c.AlertAction{Label: "退出 AllNotes"})
+		actions = append(actions, c.AlertAction{Label: a.tr("最小化窗口")}, c.AlertAction{Label: a.tr("关闭窗口")}, c.AlertAction{Label: a.tr("退出 AllNotes")})
 	}
-	actions = append(actions, c.AlertAction{Label: "取消", Role: c.AlertCancel})
-	a.cx.ShowAlert(c.AlertConfig{Title: n.Name(), Sheet: true, Cancelable: true, Actions: actions}, func(i int) {
+	actions = append(actions, c.AlertAction{Label: a.tr("取消"), Role: c.AlertCancel})
+	a.cx.ShowAlert(c.AlertConfig{Title: a.displayName(n), Sheet: true, Cancelable: true, Actions: actions}, func(i int) {
 		switch i {
 		case 0:
-			md := "# " + n.Name() + "\n\n" + doc.Markdown()
+			md := "# " + a.displayName(n) + "\n\n" + doc.Markdown()
 			if strings.Contains(md, "allnotes:kyoto") {
 				md = strings.ReplaceAll(md, "allnotes:kyoto", "data:image/jpeg;base64,"+base64.StdEncoding.EncodeToString(kyoto))
 			}
@@ -304,7 +304,7 @@ func (a *app) more(n book.Note, doc *rich.Session) {
 			a.cx.RequestQuit()
 		case 2:
 			if n.Deleted {
-				a.cx.ShowAlert(c.AlertConfig{Title: "永久删除这条备忘录？", Message: "此操作无法撤销。其他设备要在同步后才会移除副本。", Cancelable: true, Actions: []c.AlertAction{{Label: "取消", Role: c.AlertCancel}, {Label: "永久删除", Role: c.AlertDestructive}}}, func(idx int) {
+				a.cx.ShowAlert(c.AlertConfig{Title: a.tr("永久删除这条备忘录？"), Message: a.tr("此操作无法撤销。其他设备会在同步后移除副本。"), Cancelable: true, Actions: []c.AlertAction{{Label: a.tr("取消"), Role: c.AlertCancel}, {Label: a.tr("永久删除"), Role: c.AlertDestructive}}}, func(idx int) {
 					if idx != 1 {
 						return
 					}
@@ -326,8 +326,8 @@ func (a *app) more(n book.Note, doc *rich.Session) {
 			for _, f := range folders {
 				options = append(options, c.AlertAction{Label: f})
 			}
-			options = append(options, c.AlertAction{Label: "取消", Role: c.AlertCancel})
-			a.cx.ShowAlert(c.AlertConfig{Title: "移动到", Sheet: true, Cancelable: true, Actions: options}, func(i int) {
+			options = append(options, c.AlertAction{Label: a.tr("取消"), Role: c.AlertCancel})
+			a.cx.ShowAlert(c.AlertConfig{Title: a.tr("移动到"), Sheet: true, Cancelable: true, Actions: options}, func(i int) {
 				if i >= 0 && i < len(folders) {
 					a.edit(n.ID, func(note *book.Note) { note.Folder = folders[i] })
 					a.filter(folders[i])

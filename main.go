@@ -73,13 +73,15 @@ type app struct {
 
 func Root(cx *c.Scope) c.Node {
 	if cx.DataDir() == "" {
-		return c.Text{Content: "无法访问本机数据目录。"}
+		return c.Text{Content: tr(cx, "无法访问本机数据目录。")}
 	}
 	return openApp(cx, filepath.Join(cx.DataDir(), "AllNotes"))
 }
 
 func openApp(cx *c.Scope, dir string) c.Node {
 	cx.SetTitle("AllNotes")
+	cx.SetLocale(readLanguage(dir))
+	cx.SetAppearance(readAppearance(dir))
 	window := initWindow(cx, dir)
 	demo := c.NewSignal(cx, false)
 	floating := c.NewSignal(cx, false)
@@ -105,7 +107,7 @@ func workspace(cx *c.Scope, dir string, demo, floating *c.Signal[bool], window *
 		s, device, err = book.Open(dir, seed)
 	}
 	if err != nil {
-		return c.Text{Content: fmt.Sprintf("无法打开笔记库，原文件已保留。\n%s\n%v", dir, err), Style: c.Style{Padding: c.All(24), Color: c.ColorText}}
+		return c.Text{Content: fmt.Sprintf(tr(cx, "无法打开笔记库，原文件已保留。\n%s\n%v"), dir, tr(cx, err.Error())), Style: c.Style{Padding: c.All(24), Color: c.ColorText}}
 	}
 	a := &app{window: window, demo: demo, floating: floating, cx: cx, dir: dir, device: device, library: s, rev: c.NewSignal(cx, 0), reload: c.NewSignal(cx, 0),
 		folder: c.NewSignal(cx, ""), selected: c.NewSignal(cx, ""), query: c.NewSignal(cx, ""), screen: c.NewSignal(cx, "list"), sidebar: c.NewSignal(cx, true), reading: c.NewSignal(cx, false), status: c.NewSignal(cx, "仅本机"), saveError: c.NewSignal(cx, "")}
@@ -142,12 +144,12 @@ func workspace(cx *c.Scope, dir string, demo, floating *c.Signal[bool], window *
 		}
 		return c.Style{Padding: in, Background: bg}
 	}, Children: []c.Node{c.Dynamic(func(*c.Scope) c.Node {
+		if a.screen.Get() == "settings" {
+			return c.Func(a.settings)
+		}
 		theme := palette(cx)
 		if a.screen.Get() == "reminder" {
 			return c.Func(func(cx *c.Scope) c.Node { return a.reminderPage(cx, theme) })
-		}
-		if a.screen.Get() == "settings" {
-			return c.Func(func(cx *c.Scope) c.Node { return a.settings(cx, theme) })
 		}
 		if a.reading.Get() {
 			return a.editor(theme)
@@ -177,7 +179,7 @@ func workspace(cx *c.Scope, dir string, demo, floating *c.Signal[bool], window *
 		return c.HStack(c.Style{FlexGrow: 1, AlignItems: c.AlignStretch}, append(panes, a.editor(theme))...)
 	}), c.Dynamic(func(*c.Scope) c.Node {
 		if msg := a.saveError.Get(); msg != "" {
-			return c.Text{Content: msg, Style: c.Style{Color: c.ColorDanger, Padding: c.All(8)}}
+			return c.Text{Content: a.tr("本机保存失败，请勿退出：") + msg, Style: c.Style{Color: c.ColorDanger, Padding: c.All(8)}}
 		}
 		return nil
 	})}}
@@ -185,7 +187,7 @@ func workspace(cx *c.Scope, dir string, demo, floating *c.Signal[bool], window *
 
 func (a *app) toggleDemo() {
 	if a.busy || a.scheduling || a.indexing || a.saveError.Get() != "" {
-		a.alert("请等待系统操作完成或处理保存错误后再切换。")
+		a.alert(a.tr("请等待系统操作完成或处理保存错误后再切换。"))
 		return
 	}
 	a.demo.Set(a.dir != "")
@@ -235,7 +237,7 @@ func (a *app) persist() bool {
 	if err := a.commitLibrary(a.library); err != nil {
 		// Single-note edits stay in memory so the user can retry.
 		a.rev.Update(func(v int) int { return v + 1 })
-		a.saveError.Set("本机保存失败，请勿退出：" + err.Error())
+		a.saveError.Set(err.Error())
 		return false
 	}
 	return true

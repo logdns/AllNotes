@@ -1,6 +1,6 @@
 name: AllNotes
 id: app.allnotes.notes
-version: 0.4.0
+version: 0.5.0
 shortcuts:
   - id: search
     title: 搜索备忘录
