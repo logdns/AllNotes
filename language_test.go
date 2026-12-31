@@ -47,7 +47,7 @@ func TestTranslationsCoverUI(t *testing.T) {
 		t.Skip("checks source files")
 	}
 	literal := regexp.MustCompile(`(?:\.tr\(|\btr\(\w+(?:\.cx)?, |updateMessage\{key: |\.status\.Set\(|\.indexStatus\.Set\(|\badd\()("(?:[^"\\]|\\.)*")`)
-	for _, file := range []string{"editor.go", "language.go", "main.go", "native.go", "panes.go", "preferences.go", "reminders.go", "selection.go", "settings.go", "sync.go", "window.go"} {
+	for _, file := range []string{"editor.go", "language.go", "main.go", "native.go", "panes.go", "preferences.go", "reminders.go", "selection.go", "settings.go", "sync.go", "updates.go", "window.go"} {
 		data, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)
@@ -90,7 +90,7 @@ func TestLocalizedStatus(t *testing.T) {
 		a = &app{cx: cx, status: c.NewSignal(cx, "同步失败：https://private.invalid/account"), updates: newUpdatePanel(cx)}
 		cx.SetLocale("en")
 		return c.Text{ContentFunc: a.syncStatus}
-	})
+	}, nsgotest.UpdaterState(c.UpdaterState{Phase: c.UpdateDownloading, Loaded: 42, Total: 100}))
 	if msg := a.syncStatus(); !strings.HasPrefix(msg, "Sync failed:") || strings.Contains(msg, "private") {
 		t.Fatal("sensitive error text", msg)
 	}
@@ -98,12 +98,12 @@ func TestLocalizedStatus(t *testing.T) {
 	if got := a.dateTime(at); got != "Dec 31, 2026 12:00" {
 		t.Fatal(got)
 	}
-	a.updates.message.Set(updateMessage{key: "正在下载 %s · %d%%", value: "安装版", percent: 42})
-	if got := a.updates.statusText(); got != "Downloading Installer · 42%" {
+	a.updates.message.Set(updateMessage{key: "正在下载 %s", value: "v0.7.0"})
+	if got := a.updates.statusText(); got != "Downloading v0.7.0 · 42%" {
 		t.Fatal(got)
 	}
 	a.cx.SetLocale("de")
-	if got := a.updates.statusText(); got != "Download: Installation · 42%" {
+	if got := a.updates.statusText(); got != "Download: v0.7.0 · 42%" {
 		t.Fatal(got)
 	}
 }

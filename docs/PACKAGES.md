@@ -10,9 +10,18 @@
 
 ## 安装与更新
 
-0.2.1 及更早版本请手动下载一次。从 0.3.0 起支持手动检查；新版入口为「设置 → 通用 → 检查更新」。只在主动点击后请求 GitHub 最新正式版的 SHA256SUMS。不读取测试版、不上传笔记和个人配置，不自动替换或运行安装包。核对下载内容后，系统会询问保存位置。SHA-256 校验用于发现损坏，不能替代可信发行签名。
+**首次过渡**：v0.5.0 及以前的程序没有自动安装功能。v0.3.0–0.5.0 可在设置中下载校验，保存后手动安装一次；更早版本从官网下载。
 
-- **Windows**：使用安装程序或将 ZIP 完整解压至固定目录。两者使用同一本机用户数据目录，不要同时运行。更换免安装目录前先关闭开机启动，移动后再开启。
+**从 v0.6.0 起**：备份笔记并保存设置，打开「设置 → 通用 → 检查更新」。只在主动检查后连接 GitHub，不上传笔记或同步配置。发现新正式版后点「更新并重启」，不再需要选包、选目录或手动打开安装程序。下载时可取消，安装期间不要强制退出。验证失败时不会安装；请重新检查，仍失败时从「设置 → 关于 → 下载与安装」查看官方包。
+
+- Windows 安装版自动运行安装程序，免安装版原位替换主程序，不改变安装类型。
+- macOS 需将应用复制到可写的安装位置后运行，不能从只读 DMG 内直接更新。
+- Linux 可替换可写的 AppImage。能识别为官方直接发行且允许提权的 DEB 或 Arch 包经系统授权安装。其他包仍由原包管理器更新。
+- Android 官网 APK 点「安装更新」，由系统请求安装来源授权和安装确认。iOS 模拟器不支持应用内安装。
+
+### 首次或手动安装
+
+- **Windows**：使用 `-setup.exe` 或将 `-portable.zip` 完整解压至固定目录。单独的 `-windows-x64.exe` 是免安装版的自动更新文件，不是安装向导。两者使用同一本机用户数据目录，不要同时运行。更换免安装目录前先关闭开机启动，移动后再开启。
 - **macOS**：Apple Silicon 设备打开 DMG，将 AllNotes 拖入「应用程序」。升级前退出旧版本。
 - **Linux**：根据发行版选 DEB、Arch 或 AppImage。后者需赋予执行权限。若系统不支持最小化，请使用窗口管理器的功能。
 - **Android**：保存 ARM64 APK 后在系统文件管理器中打开。签名和 v0.2.1 一致；v0.2.0 调试签名不同，不能直接覆盖。卸载会删除本地数据，请先验证备份。
@@ -22,12 +31,12 @@ Linux x64 示例：只执行适用于当前发行版的一组命令。在 Ubuntu
 
 ```sh
 # Debian / Ubuntu
-sudo apt install ./allnotes-0.5.0-linux-x64.deb
+sudo apt install ./allnotes-0.6.0-linux-x64.deb
 # Arch
-sudo pacman -U ./allnotes-0.5.0-linux-x64.pkg.tar.gz
+sudo pacman -U ./allnotes-0.6.0-linux-x64.pkg.tar.gz
 # AppImage（不安装到系统）
-chmod +x allnotes-0.5.0-linux-x64.AppImage
-./allnotes-0.5.0-linux-x64.AppImage
+chmod +x allnotes-0.6.0-linux-x64.AppImage
+./allnotes-0.6.0-linux-x64.AppImage
 ```
 
 <a id="preferences"></a>
@@ -45,7 +54,7 @@ chmod +x allnotes-0.5.0-linux-x64.AppImage
 在下载目录对照 SHA256SUMS 对应行。只需下载你的安装包和清单。GitHub 自动附带的 Source code 是源码，不是程序。
 
 ~~~powershell
-Get-FileHash .\allnotes-0.5.0-windows-x64-portable.zip -Algorithm SHA256
+Get-FileHash .\allnotes-0.6.0-windows-x64-portable.zip -Algorithm SHA256
 # 解压后进入 AllNotes.exe 所在目录
 (Get-AuthenticodeSignature .\AllNotes.exe).SignerCertificate.GetCertHashString('SHA256')
 ~~~
@@ -54,9 +63,9 @@ Get-FileHash .\allnotes-0.5.0-windows-x64-portable.zip -Algorithm SHA256
 
 ~~~sh
 # macOS
-shasum -a 256 allnotes-0.5.0-macos-arm64.dmg
+shasum -a 256 allnotes-0.6.0-macos-arm64.dmg
 # Linux
-sha256sum allnotes-0.5.0-linux-x64.AppImage
+sha256sum allnotes-0.6.0-linux-x64.AppImage
 ~~~
 
 Android 证书 SHA-256：`a0749e40fa13a4d0fe220241093fc3dc570ea8cebcfc2049f2f99d6dedc1aaf0`。可使用 Android SDK 的 `apksigner verify --print-certs` 复核。旧调试包用户请先在另一设备或隔离环境确认备份能恢复。同步快照不含本机提醒或密码。

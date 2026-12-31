@@ -1,6 +1,16 @@
 name: AllNotes
 id: app.allnotes.notes
-version: 0.5.0
+version: 0.6.0
+release:
+  github: logdns/AllNotes
+updates:
+  channel: direct
+  key: "yVLPo0/VqT6wjANykdGbKSMRLj7OI7VzOlUQwiBbV6I="
+  automatic: false
+  automatic_downloads: false
+  legacy_appcasts: false
+windows:
+  portable: true
 shortcuts:
   - id: search
     title: 搜索备忘录

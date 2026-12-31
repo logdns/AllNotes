@@ -129,6 +129,10 @@ func (a *app) confirmQuit(q *desktop.QuitRequest) {
 	if q.Forced() {
 		return
 	}
+	if a.installingUpdate() {
+		q.Cancel() // Let the native installer finish before requesting restart.
+		return
+	}
 	var message string
 	switch {
 	case unsaved:

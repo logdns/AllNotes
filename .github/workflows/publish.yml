@@ -41,7 +41,7 @@ jobs:
           gh api "$api/actions/runs/$CHECKS" > run.json
           jq -e --arg sha "$GITHUB_SHA" '.head_sha==$sha and .head_branch=="main" and .event=="push" and .path==".github/workflows/ci.yml" and .conclusion=="success"' run.json
           gh api "$api/releases/$DRAFT" > draft.json
-          tag=$(jq -er --arg sha "$GITHUB_SHA" 'select(.draft and (.prerelease|not) and .target_commitish==$sha and (.assets|length)==10) | .tag_name' draft.json)
+          tag=$(jq -er --arg sha "$GITHUB_SHA" 'select(.draft and (.prerelease|not) and .target_commitish==$sha and (.assets|length)==12) | .tag_name' draft.json)
           [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           old=$(gh api "$api/releases/latest" --jq .tag_name)
           [[ $old != "$tag" && $(printf '%s\n' "$old" "$tag" | sort -V | tail -1) == "$tag" ]]
@@ -49,7 +49,7 @@ jobs:
           version=${tag#v}
           mkdir assets
           cd assets
-          for file in SHA256SUMS BUILD.txt allnotes-"$version"-{macos-arm64.dmg,ios-simulator.zip,linux-x64.AppImage,linux-x64.deb,linux-x64.pkg.tar.gz,windows-x64-setup.exe,windows-x64-portable.zip,android-arm64.apk}; do
+          for file in SHA256SUMS BUILD.txt nsgo-update.yaml allnotes-"$version"-{macos-arm64.dmg,ios-simulator.zip,linux-x64.AppImage,linux-x64.deb,linux-x64.pkg.tar.gz,windows-x64-setup.exe,windows-x64.exe,windows-x64-portable.zip,android-arm64.apk}; do
             id=$(jq -er --arg n "$file" '.assets[]|select(.name==$n and .state=="uploaded" and .size>0 and .size<=67108864)|.id' ../draft.json)
             gh api -H 'Accept: application/octet-stream' "$api/releases/assets/$id" > "$file"
             hash=$(sha256sum "$file" | cut -d' ' -f1)
@@ -57,6 +57,8 @@ jobs:
           done
           echo "$DIGEST  SHA256SUMS" | sha256sum -c -
           sha256sum BUILD.txt allnotes-* | cmp - SHA256SUMS
+          sha256sum nsgo-update.yaml | grep -Fx -f - BUILD.txt
+          unzip -p "allnotes-$version-windows-x64-portable.zip" AllNotes.exe | cmp - "allnotes-$version-windows-x64.exe"
           grep -Fx "AllNotes $version" BUILD.txt
           grep -Fx "commit $GITHUB_SHA" BUILD.txt
           grep -Fx "actions $CHECKS/$(jq -r .run_attempt ../run.json)" BUILD.txt

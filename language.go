@@ -114,14 +114,15 @@ func (a *app) languageRow(t theme) c.Node {
 // Keep variable values separate so a completed update can be redrawn in any language.
 type updateMessage struct {
 	key, value string
-	percent    int
 }
 
 func (u *updatePanel) statusText() string {
 	m := u.message.Get()
 	label := tr(u.cx, m.key)
-	if m.key == "正在下载 %s · %d%%" {
-		return fmt.Sprintf(label, tr(u.cx, m.value), m.percent)
+	if m.key == "正在下载 %s" {
+		if state := c.UpdaterStatus(u.cx); state.Phase == c.UpdateDownloading && state.Total > 0 {
+			return fmt.Sprintf(tr(u.cx, "正在下载 %s · %d%%"), m.value, int(state.Fraction()*100))
+		}
 	}
 	if m.value != "" {
 		return fmt.Sprintf(label, m.value)

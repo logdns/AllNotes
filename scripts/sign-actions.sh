@@ -66,5 +66,5 @@ cp "$input/SOURCE.txt" "$out/BUILD.txt"
 } >> "$out/BUILD.txt"
 grep -Fq '6A:40:B1:08:D9:FC:37:63:DE:B1:E3:A7:DF:C9:7B:80:3B:26:3F:E8:6D:CB:6C:17:2E:FC:F9:37:E9:80:B7:C7' "$out/BUILD.txt"
 [[ $(git rev-parse HEAD) == "$commit" && -z $(git status --porcelain) ]]
-(cd "$out" && shasum -a 256 BUILD.txt allnotes-* > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
+bash scripts/sign-updates.sh "$out"
 printf 'Upload only files from: %s\n' "$out"

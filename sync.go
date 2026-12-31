@@ -115,7 +115,7 @@ func (a *app) autoSync() {
 
 func (a *app) startSync() {
 	cfg := a.cfg
-	if a.busy || !cfg.enabled() || a.saveError.Get() != "" {
+	if a.busy || a.installingUpdate() || !cfg.enabled() || a.saveError.Get() != "" {
 		return
 	}
 	a.busy = true
@@ -198,7 +198,7 @@ func (a *app) startSync() {
 }
 
 func (a *app) configure(cfg config, secret string) {
-	if a.busy {
+	if a.busy || a.installingUpdate() {
 		a.alert(a.tr("正在同步或保存设置，请稍后再试。"))
 		return
 	}
@@ -267,6 +267,13 @@ func (a *app) storageSettings(cx *c.Scope) c.Node {
 	interval := c.NewSignal(cx, draft.Minutes)
 	folderName := c.NewSignal(cx, draft.FolderName)
 	secret := c.NewSignal(cx, "")
+	if a.updates != nil {
+		initial := draft
+		a.updates.dirty = func() bool {
+			return draft != initial || secret.GetUntracked() != "" || interval.GetUntracked() != initial.Minutes
+		}
+		cx.Cleanup(func() { a.updates.dirty = nil })
+	}
 	return c.Dynamic(func(*c.Scope) c.Node {
 		t := palette(cx)
 		field := func(hint string, value *string) c.Node {

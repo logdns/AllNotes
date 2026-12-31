@@ -44,5 +44,5 @@ printf 'AllNotes %s\ncommit %s\n' "$version" "$commit" > "$bundle/BUILD.txt"
 openssl x509 -in "$keys/windows.crt" -noout -fingerprint -sha256 | sed 's/^/Windows /' >> "$bundle/BUILD.txt"
 go version >> "$bundle/BUILD.txt"
 go tool nsgo version >> "$bundle/BUILD.txt"
-(cd "$bundle" && shasum -a 256 BUILD.txt allnotes-* > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
+bash scripts/sign-updates.sh "$bundle"
 printf 'Upload only files from: %s\n' "$bundle"

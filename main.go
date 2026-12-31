@@ -23,6 +23,7 @@ var kyoto []byte
 // Use an application scope so Windows and Linux also have a desktop host
 // for login items and window commands, rather than just a root view.
 func main() {
+	defaultUpdateHTTP()
 	nsgo.Run(func(cx *c.Scope) { nsgo.SetMainView(cx, Root) }, nsgo.WindowSize(1260, 800))
 }
 
@@ -119,6 +120,7 @@ func workspace(cx *c.Scope, dir string, demo, floating *c.Signal[bool], window *
 		a.initNative()
 		a.initSync()
 		a.updates = newUpdatePanel(cx)
+		a.updates.ready = a.readyForUpdate
 		if window != nil {
 			cx.OnQuitRequest(a.confirmQuit)
 		}
@@ -144,6 +146,10 @@ func workspace(cx *c.Scope, dir string, demo, floating *c.Signal[bool], window *
 		}
 		return c.Style{Padding: in, Background: bg}
 	}, Children: []c.Node{c.Dynamic(func(*c.Scope) c.Node {
+		if a.updates != nil && a.updates.installing.Get() {
+			return c.VStack(c.Style{FlexGrow: 1, AlignItems: c.AlignCenter, JustifyContent: c.JustifyCenter, Gap: 12, Padding: c.All(24)},
+				c.Text{Content: a.tr("正在安装更新，请勿退出…")})
+		}
 		if a.screen.Get() == "settings" {
 			return c.Func(a.settings)
 		}
@@ -186,7 +192,7 @@ func workspace(cx *c.Scope, dir string, demo, floating *c.Signal[bool], window *
 }
 
 func (a *app) toggleDemo() {
-	if a.busy || a.scheduling || a.indexing || a.saveError.Get() != "" {
+	if a.busy || a.scheduling || a.indexing || a.saveError.Get() != "" || (a.updates != nil && a.updates.busy.GetUntracked()) {
 		a.alert(a.tr("请等待系统操作完成或处理保存错误后再切换。"))
 		return
 	}
@@ -272,6 +278,9 @@ func (a *app) edit(id string, fn func(*book.Note)) {
 	}
 }
 func (a *app) create() {
+	if a.installingUpdate() {
+		return
+	}
 	a.selection.Set(nil)
 	f := a.folder.Get()
 	if f == "" || strings.HasPrefix(f, "#") || strings.HasPrefix(f, "@") {

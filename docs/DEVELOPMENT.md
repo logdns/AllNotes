@@ -22,7 +22,7 @@ Go 1.27.5，NSGo 0.8.0 固定在 go.mod。应用级入口创建主窗口，以�
 - main.go、panes.go、editor.go：本地库、导航、三栏 / 双栏 / 单栏和富文本编辑。结构化 JSON 为正文源，纯文本用于检索，Markdown 用于导出。
 - internal/book、internal/syncer、sync.go：[同步协议与恢复](SYNC.md)。版本向量处理并发修改，目录与网络仅负责传输。
 - native.go、reminders.go：[提醒与搜索](NATIVE.md)。settings.go、preferences.go：分组设置与更新界面。selection.go、internal/book/batch.go：列表选择与批量操作。window.go：登录启动、关窗、托盘恢复及退出确认。
-- internal/update：仅访问固定仓库的 HTTPS 最新发行校验清单和版本化下载地址；限制重定向、请求时间、清单与安装包大小（32 KiB / 64 MiB）。平台与架构选择来自本机；SHA-256 通过才调用系统保存对话框。没有静默安装。
+- updates.go、internal/update：NSGo direct 渠道，只在请求时查找 GitHub Latest 的 nsgo-update.yaml。以 nsgo.yaml 内置的 Ed25519 公钥验证清单，由平台选择安装格式，按大小和 SHA-256 验证文件。网络层逐跳限制 HTTPS 主机，检查 15 秒，下载 5 分钟，包上限 64 MiB。下载及安装前各检查一次保存、同步、设置草稿和系统任务。失败不降级到未签名的旧协议。
 
 ## 维护翻译
 
@@ -55,9 +55,9 @@ go tool nsgo test -target android -device '测试设备序列号' -run TestCompa
 工作流：[Checks](../.github/workflows/ci.yml) 只有读取权限；[Publish verified release](../.github/workflows/publish.yml) 仅在维护者手动触发时获取发布权限。禁止将签名材料放入仓库或 Actions 中间产物。
 
 1. 更新 nsgo.yaml、README、CHANGELOG 和官网资料。审阅所有公开文件、历史、标签、截图与忽略项，禁止提交私人工作流、账号、数据、签名材料和构建缓存。等同一提交的 [Checks](https://github.com/logdns/AllNotes/actions/workflows/ci.yml) 通过。
-2. 在有 Xcode、Android SDK、JDK 17、OpenSSL、osslsigncode 的 Mac 上，将 apksigner 加入 PATH。设置 ALLNOTES_SIGNING_DIR 指向仓库外的受限目录。维护者使用加密的 windows.key、windows.crt、windows.pass 和独立 android.p12（别名 allnotes）、android.pass；目录 0700，文件 0600，离线加密备份。其他开发者请使用自己的签名身份。普通开发无需发行密钥。
-3. 正常发布使用 main 上成功的 Checks 推送运行。Windows、Linux 的 UI 报告和截图保存在 ui-windows、ui-linux。Ubuntu 构建 Windows、Linux、Android 中间产物，**signing-inputs 不可直接分发**。在对应提交的干净工作树执行 `bash scripts/sign-actions.sh <Checks运行ID>`，校验运行来源与归档摘要，在同一提交上用本机 Xcode 构建 macOS 和 iOS 模拟器包，给 Windows 主程序和新封装的安装程序签名，替换 Android 临时签名，核对证书。签名材料始终留在本机。`bash scripts/package.sh` 仍可用于独立本地验证，不用于 Actions 发布。仅上传输出目录 upload/ 中的八个程序包、BUILD.txt 与 SHA256SUMS。核对提交、平台、证书指纹、第三方声明与 ZIP 内容。保留文件名格式 `allnotes-X.Y.Z-平台-架构…`，不可向 SHA256SUMS 混入其他无关文件。
-4. 为已验证的 SHA 创建 GitHub Release 草稿（target_commitish 为完整 SHA），上传并核对附件。创建并推送指向该 SHA 的带注释 vX.Y.Z 标签。手动触发 `publish.yml`，传入 `checks`（上述运行 ID）、`draft`（草稿 ID）和 `digest`（本地 SHA256SUMS 文件自身的 SHA-256）。工作流核对 main、标签、构建记录、版本顺序及十个附件后才发布为 Latest。测试版使用独立 Pre-release，不参与应用内更新。
-5. 复核远端全部附件摘要与匿名下载。使用 `ALLNOTES_LIVE_VERSION=X.Y.Z go test -count=1 -run TestPublishedRelease ./internal/update` 从真实最新发布下载并校验 Windows 免安装包，不执行。再更新官网并检查安装、校验和回退链接。
+2. 在有 Xcode、Android SDK、JDK 17、OpenSSL、osslsigncode 的 Mac 上，将 apksigner 加入 PATH。设置 ALLNOTES_SIGNING_DIR 指向仓库外的受限目录。维护者使用加密的 windows.key、windows.crt、windows.pass 和独立 android.p12（别名 allnotes）、android.pass；目录 0700，文件 0600，离线加密备份。更新清单的独立 Ed25519 私钥为同目录下的 `updates.key`，仅在本机签署最终清单时传给 NSGo。必须加密备份；不要重新生成或覆盖，已有客户端只信任内置公钥。其他分发方需自行执行 `go tool nsgo keygen` 并配置自己的公钥、应用 ID 与仓库。普通开发无需发行密钥。
+3. 正常发布使用 main 上成功的 Checks 推送运行。Windows、Linux 的 UI 报告和截图保存在 ui-windows、ui-linux。Ubuntu 构建 Windows、Linux、Android 中间产物，**signing-inputs 不可直接分发**。在对应提交的干净工作树执行 `bash scripts/sign-actions.sh <Checks运行ID>`，校验运行来源与归档摘要，在同一提交上用本机 Xcode 构建 macOS 和 iOS 模拟器包，给 Windows 主程序和新封装的安装程序签名，替换 Android 临时签名，核对证书。签名材料始终留在本机。`bash scripts/package.sh` 仍可用于独立本地验证，不用于 Actions 发布。`scripts/sign-updates.sh` 从便携 ZIP 提取已签名的独立 Windows EXE，以最终文件生成签名清单，固定版本 URL，执行四平台 preflight。仅上传 upload/ 的八个用户包、独立 EXE、nsgo-update.yaml、BUILD.txt 与 SHA256SUMS。为兼容旧客户端，清单摘要写入 BUILD.txt，再由 SHA256SUMS 覆盖。核对提交、平台、证书指纹、第三方声明与 ZIP 内容。保留文件名格式 `allnotes-X.Y.Z-平台-架构…`，不可向 SHA256SUMS 混入其他无关文件。
+4. 为已验证的 SHA 创建 GitHub Release 草稿（target_commitish 为完整 SHA），上传并核对附件。创建并推送指向该 SHA 的带注释 vX.Y.Z 标签。手动触发 `publish.yml`，传入 `checks`（上述运行 ID）、`draft`（草稿 ID）和 `digest`（本地 SHA256SUMS 文件自身的 SHA-256）。工作流核对 main、标签、构建记录、版本顺序、便携 EXE 一致性、签名清单摘要及十二个附件后才发布为 Latest。测试版使用独立 Pre-release，不参与应用内更新。
+5. 复核远端全部附件摘要与匿名下载。使用 `ALLNOTES_LIVE_VERSION=X.Y.Z go test -count=1 -run TestPublishedRelease ./internal/update` 以旧版协议从真实最新发布下载并校验 Windows 免安装包，不执行。另用上一版直发客户端和隔离测试库验证新清单及重启流程。再更新官网并检查安装、校验和回退链接。
 
 发布后不要用同一标签替换二进制。如发现问题，暂停分发，说明影响，并通过新版本修复。[安装与回退](PACKAGES.md)

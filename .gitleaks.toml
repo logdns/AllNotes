@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+# Public Ed25519 verification key embedded in all direct-channel clients.
+# Match only this value, not other keys in nsgo.yaml or elsewhere.
+[[allowlists]]
+description = "AllNotes public update verifier c4f54fd2315cc482"
+regexTarget = "secret"
+regexes = ['''^yVLPo0/VqT6wjANykdGbKSMRLj7OI7VzOlUQwiBbV6I=$''']
