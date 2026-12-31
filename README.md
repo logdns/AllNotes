@@ -8,17 +8,17 @@
 
 ![macOS 三栏、图文笔记和清单](docs/screenshots/desktop.png)
 
-## 下载 v0.7.0
+## 下载 v0.8.0
 
 | 平台 | 下载 | 说明 |
 | --- | --- | --- |
-| Windows x64 | [安装版](https://github.com/logdns/AllNotes/releases/download/v0.7.0/allnotes-0.7.0-windows-x64-setup.exe) · [免安装 ZIP](https://github.com/logdns/AllNotes/releases/download/v0.7.0/allnotes-0.7.0-windows-x64-portable.zip) | 项目自签名，解压后运行 AllNotes.exe |
-| macOS Apple Silicon | [DMG](https://github.com/logdns/AllNotes/releases/download/v0.7.0/allnotes-0.7.0-macos-arm64.dmg) | 临时签名，未公证。[首次打不开？](docs/PACKAGES.md#macos) |
-| Linux x64 | [AppImage](https://github.com/logdns/AllNotes/releases/download/v0.7.0/allnotes-0.7.0-linux-x64.AppImage) · [DEB](https://github.com/logdns/AllNotes/releases/download/v0.7.0/allnotes-0.7.0-linux-x64.deb) · [Arch](https://github.com/logdns/AllNotes/releases/download/v0.7.0/allnotes-0.7.0-linux-x64.pkg.tar.gz) | 按发行版选择 |
-| Android ARM64 | [APK](https://github.com/logdns/AllNotes/releases/download/v0.7.0/allnotes-0.7.0-android-arm64.apk) | 沿用 v0.2.1 项目签名 |
-| iOS Simulator | [ZIP](https://github.com/logdns/AllNotes/releases/download/v0.7.0/allnotes-0.7.0-ios-simulator.zip) | 仅 Xcode 模拟器，不是 iPhone 真机 IPA |
+| Windows x64 | [安装版](https://github.com/logdns/AllNotes/releases/download/v0.8.0/allnotes-0.8.0-windows-x64-setup.exe) · [免安装 ZIP](https://github.com/logdns/AllNotes/releases/download/v0.8.0/allnotes-0.8.0-windows-x64-portable.zip) | 项目自签名，解压后运行 AllNotes.exe |
+| macOS Apple Silicon | [DMG](https://github.com/logdns/AllNotes/releases/download/v0.8.0/allnotes-0.8.0-macos-arm64.dmg) | 临时签名，未公证。[首次打不开？](docs/PACKAGES.md#macos) |
+| Linux x64 | [AppImage](https://github.com/logdns/AllNotes/releases/download/v0.8.0/allnotes-0.8.0-linux-x64.AppImage) · [DEB](https://github.com/logdns/AllNotes/releases/download/v0.8.0/allnotes-0.8.0-linux-x64.deb) · [Arch](https://github.com/logdns/AllNotes/releases/download/v0.8.0/allnotes-0.8.0-linux-x64.pkg.tar.gz) | 按发行版选择 |
+| Android ARM64 | [APK](https://github.com/logdns/AllNotes/releases/download/v0.8.0/allnotes-0.8.0-android-arm64.apk) | 沿用 v0.2.1 项目签名 |
+| iOS Simulator | [ZIP](https://github.com/logdns/AllNotes/releases/download/v0.8.0/allnotes-0.8.0-ios-simulator.zip) | 仅 Xcode 模拟器，不是 iPhone 真机 IPA |
 
-[SHA-256 清单](https://github.com/logdns/AllNotes/releases/download/v0.7.0/SHA256SUMS) · [安装、校验及回退](docs/PACKAGES.md)。升级前退出并备份。Windows 与 Linux 使用 GitHub Actions 托管桌面进行原生 UI 回归，手机使用模拟器；不代表实体设备验收。
+[SHA-256 清单](https://github.com/logdns/AllNotes/releases/download/v0.8.0/SHA256SUMS) · [安装、校验及回退](docs/PACKAGES.md)。升级前退出并备份。Windows 与 Linux 使用 GitHub Actions 托管桌面进行原生 UI 回归，手机使用模拟器；不代表实体设备验收。
 
 ## 界面语言与外观
 
@@ -57,7 +57,8 @@
 
 - 图文编辑、清单、表格、文件拖放、阅读模式、置顶、最近删除与 Markdown 导出。快捷键：⌘ / Ctrl + N 新建，+ K 搜索，+ 逗号打开设置。
 - 搜索匹配标题、正文和文件夹；Apple 设备可选择启用 Spotlight 标题索引。点铃铛可为当前笔记添加本机提醒，Linux 需保持应用运行。[原生能力与限制](docs/NATIVE.md)
-- 可选 WebDAV、S3 或同步目录；iCloud Drive 通过目录使用，桌面端 Google Drive、Dropbox、MEGA 可使用 rclone。笔记与快照没有端到端加密，演示模式不是身份验证。[同步与恢复](docs/SYNC.md)
+- 可选 WebDAV、S3、同步目录或 iCloud Drive。桌面版安装 rclone 后，Google Drive 和 Dropbox 可在系统浏览器授权，也可使用已有远端（包括 MEGA）。[各方式设置图解和模拟练习](https://2sb.org/allnotes/rclone/)。
+- 「设置 → 存储与同步 → 备份管理」支持在本机或当前目的地创建、下载、导入为新副本及删除备份。笔记与快照没有端到端加密，演示模式不是身份验证。[同步与恢复](docs/SYNC.md)
 
 ## 从源码运行
 

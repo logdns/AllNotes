@@ -65,14 +65,14 @@ jobs:
           GDK_BACKEND: x11
         run: |
           mkdir -p reports
-          tests='^Test(Workspace|DesktopViews|DemoIsolation|SelectionViews|Compact|CompactSelection|LanguageViews|CompactLanguage)$'
+          tests='^Test(Workspace|DesktopViews|DemoIsolation|SelectionViews|Compact|CompactSelection|LanguageViews|CompactLanguage|StorageViews|CompactStorage)$'
           cmd=(go tool nsgo test -v -target "$TARGET" -run "$tests" -junit reports/ui.xml -screenshots reports/screenshots .)
           if [[ "$TARGET" == linux ]]; then
             xvfb-run -a -s '-screen 0 1920x1200x24' dbus-run-session -- bash -ec 'openbox & exec "$@"' _ "${cmd[@]}"
           else
             "${cmd[@]}"
           fi
-          for shot in weekly monthly desktop preferences storage selection trash-selection compact-selection general-en general-de compact-general-en; do
+          for shot in sync-local sync-google sync-dropbox sync-remote sync-s3 sync-icloud sync-folder sync-mega sync-webdav sync-rclone sync-backup compact-backups weekly monthly desktop preferences storage selection trash-selection compact-selection general-en general-de compact-general-en; do
             test -s "reports/screenshots/$shot.png"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

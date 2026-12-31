@@ -1,11 +1,14 @@
 # 同步、数据安全与恢复
 
+[逐项设置截图、示例与本地模拟](https://2sb.org/allnotes/rclone/) · [产品主页](https://2sb.org/allnotes/)
+
 ## 先用测试库验证
 
 在侧栏底部点「仅本机」或齿轮，进入「设置 → 存储与同步」。每次只能启用一个目的地。请在两台设备中**分别**配置同一私人目录或同一个桶，不复制 device.json。先用非敏感样本，验证新建、离线修改、冲突、删除和恢复，再决定是否迁入正式数据。
 
 - **仅本机**：默认不建立同步连接。切回此选项不会清除已上传的数据。
-- **仅手动**：保存后重新打开设置，点「同步已保存的配置」。此按钮使用已保存的参数，而不是还没保存的表单。
+- **测试连接**：使用当前草稿，仅验证列目录（rclone 检查远端根目录），不上传笔记，不能证明读写和删除权限。测试时不保存草稿。
+- **仅手动**（新选目的地默认）：保存后重新打开设置，点「同步已保存的配置」。此按钮使用已保存的参数，而不是还没保存的表单。
 - **自动**：启动或启用时同步，编辑停止 3 秒后再同步，平时每 5 分钟检查一次。
 - **定时**：启用时同步一次，此后每 5 / 15 / 60 分钟。调度依赖进程存活，系统挂起、休眠、退出时不保证执行。失败后看设置页的错误提示，手动重试或等下一轮。
 
@@ -13,13 +16,26 @@
 
 | 设置 | 操作与权限 | 实现边界 |
 |---|---|---|
-| WebDAV | 在服务器预建专用目录，如 https://dav.example.org/notes/ 。用用户名和应用专用密码；允许 PROPFIND Depth:1、GET、PUT。 | HTTPS Basic；不跟随重定向，填写最后的真实地址。 |
-| S3 | 使用独立桶的 HTTPS 根地址，例如 https://my-private-bucket.s3.us-east-1.amazonaws.com/ ，填真实 region、Access Key ID、Secret Access Key。仅给列出桶及读写 allnotes- 前缀对象的权限。 | AWS SDK v2 SigV4；支持 ListObjectsV2 分页、GET、PUT。无需 DeleteObject。当前无 STS 会话令牌、KMS 专属参数或自签证书例外。 |
+| WebDAV | 在服务器预建专用目录，如 https://dav.example.org/notes/ 。用用户名和应用专用密码；允许 PROPFIND Depth:1、GET、PUT；删除备份另需 DELETE。 | HTTPS Basic；不跟随重定向，填写最后的真实地址。 |
+| S3 | 使用独立桶的 HTTPS 根地址，例如 https://my-private-bucket.s3.us-east-1.amazonaws.com/ ，填真实 region、Access Key ID、Secret Access Key。仅给列出桶及读写 allnotes- 前缀对象的权限。 | AWS SDK v2 SigV4；支持 ListObjectsV2 分页、GET、PUT。日常同步无需 DeleteObject，删除手动备份才需要对 allnotes-backup-* 的删除权限。当前无 STS 会话令牌、KMS 专属参数或自签证书例外。 |
 | iCloud Drive | 在已开启 iCloud Drive 的系统文件选择器中选取私人目录。Windows 需已有 iCloud 客户端和本地目录。 | 通过文件系统，不调用 CloudKit，不与苹果「备忘录」互通。没有相应提供程序的系统不能直接用。 |
-| Google Drive / Dropbox / MEGA | 桌面可选对应预设，安装 [rclone](https://rclone.org/) 并运行 `rclone config` 完成一次授权。填远端名，如 `personal`，不带冒号。程序使用 `personal:AllNotes/`，运行 mkdir / lsf / cat / rcat。 | 预设都通过外部 rclone，实际服务由远端配置决定。GUI 进程的 PATH 也必须能找到 rclone。应用不收取这些云盘的账号密码。 |
+| Google Drive / Dropbox / MEGA / rclone | 桌面安装 [rclone](https://rclone.org/)，Google Drive 或 Dropbox 可选「浏览器登录」。使用已有远端或 MEGA 时请先运行 `rclone config`。填远端名，如 `personal`，不带冒号。程序使用 `personal:AllNotes/`，运行 mkdir / lsf / cat / rcat。 | 预设都通过外部 rclone，使用已有远端时实际服务由远端配置决定。删除备份用 deletefile。GUI 进程的 PATH 也必须能找到 rclone。应用不收取这些云盘的账号密码。 |
 | 同步目录 | 通过系统选择器选取云盘客户端提供的专用目录；可用于上述云盘或 NAS。需要列出、读取、创建、重命名覆盖和跨会话权限。 | 不调用云盘 API。手机仅在提供程序支持相应目录能力时可用；否则用 WebDAV / S3。成功表示本地目录交换完成，不代表云盘已上传。 |
 
-**没有准备账号时不需要做任何配置。** 使用凭据的适配器调用系统安全存储，拒绝明文回退。地址、用户名、地区、路径和凭据引用保存在设备私有的 sync.json；不要在 URL 中放密码。密钥存储不可用时应检查操作系统钥匙串或 Linux Secret Service。rclone 凭据由 rclone 自己管理。
+**没有准备账号时不需要做任何配置。** 使用凭据的适配器调用系统安全存储，拒绝明文回退。地址、用户名、地区、路径和凭据引用保存在设备私有的 sync.json；不要在 URL 中放密码。密钥存储不可用时应检查操作系统钥匙串或 Linux Secret Service。已有远端的凭据由 rclone 管理。
+
+## 浏览器登录（桌面）
+
+1. 安装官方 rclone（本轮验证 1.76.1），重启应用。选 Google Drive 或 Dropbox → 浏览器登录 → 登录。在两分钟内用系统浏览器核对权限并同意。AllNotes 不接收账号密码。首次保存时将令牌写入系统安全存储，不写入 sync.json。取消或离开设置不保存新令牌。
+2. 授权由 `rclone authorize` 发起，使用其共享客户端和本机回环地址（通常端口 53682）。2sb.org 是产品与文档站，不代理授权、不接收回调。Google Drive 使用 drive.file 范围；其他客户端创建的既有目录可能不可见。Dropbox 按实际同意页范围授权，可能大于 AllNotes 目录。共享客户端存在配额、策略或停用风险；失败时用自建客户端配置已有远端。
+3. 同步时仅向 rclone 子进程传入临时环境配置，不改写已有配置文件。短期令牌由 rclone 在操作时刷新；刷新凭据失效、轮换时须重新登录。请只使用可信程序、设备及系统账户。切换授权模式前务必核对目标是否为同一目录。
+4. 测试连接后保存，重新打开设置执行首次同步。要彻底撤销，在「管理云端授权」打开服务商页面撤销，再「断开连接」清除本机引用；共享授权可能被其他 rclone 远端使用。取消或断开本机连接本身不撤销服务商权限，不删除云端数据。
+
+## 手动备份
+
+打开「设置 → 存储与同步 → 备份管理」。仅本机使用笔记库旁的 Backups 目录；已启用同步时访问已保存的目的地。点击新增备份创建当前库快照（不先拉取远端）；列表按时间倒序，可下载 JSON、导入副本、确认删除。导入会为所有条目分配新 ID，保留原有笔记和最近删除状态，不覆盖现有版本，重复导入会重复建副本。备份仅通过管理列表导入，下载的副本可放回原目录，保留原名。备份和同步各有 64 MiB 限制。
+
+备份名 `allnotes-backup-<UTC时间>-<字节数>-<随机ID>.json` 不属于设备快照。导入前验证大小、格式和修订关系；这不是来源认证，只导入自己信任的文件。保留独立离线副本。切换到旧版前请断开浏览器登录，旧版不识别这种登录方式。
 
 ## 同步协议 v1
 

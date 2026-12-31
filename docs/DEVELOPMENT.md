@@ -20,7 +20,7 @@ Windows、Linux、macOS 在各自桌面上运行原生 UI 测试。Linux 需图�
 Go 1.27.5，NSGo 0.8.0 固定在 go.mod。应用级入口创建主窗口，以便桌面平台提供登录启动服务。运行 `go tool nsgo doctor` 检查构建环境。
 
 - main.go、panes.go、editor.go：本地库、导航、三栏 / 双栏 / 单栏和富文本编辑。结构化 JSON 为正文源，纯文本用于检索，Markdown 用于导出。
-- internal/book、internal/syncer、sync.go：[同步协议与恢复](SYNC.md)。版本向量处理并发修改，目录与网络仅负责传输。
+- internal/book、internal/syncer、sync.go、backup.go：[同步协议与恢复](SYNC.md)。版本向量处理并发修改，目录与网络仅负责传输。
 - native.go、reminders.go、recurrence.go、reminder_page.go：[提醒与搜索](NATIVE.md)。settings.go、preferences.go：分组设置与更新界面。selection.go、internal/book/batch.go：列表选择与批量操作。window.go：登录启动、关窗、托盘恢复及退出确认。
 - updates.go、internal/update：NSGo direct 渠道，只在请求时查找 GitHub Latest 的 nsgo-update.yaml。以 nsgo.yaml 内置的 Ed25519 公钥验证清单，由平台选择安装格式，按大小和 SHA-256 验证文件。网络层逐跳限制 HTTPS 主机，检查 15 秒，下载 5 分钟，包上限 64 MiB。下载及安装前各检查一次保存、同步、设置草稿和系统任务。失败不降级到未签名的旧协议。
 
@@ -37,12 +37,14 @@ Go 1.27.5，NSGo 0.8.0 固定在 go.mod。应用级入口创建主窗口，以�
 go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
 go install github.com/zricethezav/gitleaks/v8@v8.30.1
 bash scripts/verify.sh
-go tool nsgo test -target macos -run 'TestWorkspace|TestDesktopViews|TestSelectionViews|TestMacWindowRestore|TestDemoIsolation|TestCompact|TestLanguageViews' .
+go tool nsgo test -target macos -run 'TestWorkspace|TestDesktopViews|TestSelectionViews|TestMacWindowRestore|TestDemoIsolation|TestCompact|TestLanguageViews|TestStorageViews' .
 go tool nsgo test -target ios_simulator -device 'iPhone 18 Pro' -run TestCompact .
 go tool nsgo test -target android -device '测试设备序列号' -run TestCompact .
 ```
 
-`-run TestCompact` 包含列表、批量选择与语言测试。原生截图输出到 `.nsgo/test/screenshots/<target>/`。GitHub Actions 的 Checks 会保存 Windows 和 Linux 的 JUnit 记录与截图。
+桌面运行 `TestStorageViews` 生成各同步方式的示例截图。浏览器授权单测通过临时替身验证，不调用真实账号。安装 rclone 后用 `ALLNOTES_TEST_RCLONE=1 go test -count=1 -run TestRclonePractice ./internal/syncer`，在隔离目录和 alias 远端验证同步与备份，不使用个人配置。
+
+`-run TestCompact` 包含列表、批量选择、备份与语言测试。原生截图输出到 `.nsgo/test/screenshots/<target>/`。GitHub Actions 的 Checks 会保存 Windows 和 Linux 的 JUnit 记录与截图。
 
 使用临时库。macOS 原生窗口测试覆盖最小化、关窗和链接恢复；三端窗口事件、托盘丢失与退出确认另有模拟测试。登录启动和更新流程用测试替身验证开关、系统拒绝、启动方式、下载取消与校验失败。原生界面测试不能代替物理设备重启、通知或真实云端验收。不得自动修改开发机登录项。
 

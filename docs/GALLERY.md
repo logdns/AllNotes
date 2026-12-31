@@ -1,5 +1,7 @@
 # AllNotes 真实界面
 
+[同步方式、浏览器登录与备份图解](https://2sb.org/allnotes/rclone/) · [Google Drive](screenshots/sync-google.png) · [备份管理](screenshots/sync-backup.png)
+
 界面测试使用演示数据与临时库。桌面截图来自 macOS 原生测试及 GitHub Actions 托管的 Windows 和 Linux 桌面；手机截图来自 iOS 27 与 Android 15 模拟器，展示的是与本版共用的编辑、提醒和设置界面，不是物理设备验收记录。点击图片可查看细节。
 
 ## 三栏工作区
